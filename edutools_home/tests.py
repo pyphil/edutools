@@ -84,3 +84,62 @@ class RegistrationMailTextMigrationTests(TestCase):
 		self.assertEqual(setting.login_hint, "Hinweis")
 		self.assertEqual(setting.registration_mail_text, DEFAULT_REGISTRATION_MAIL_TEXT)
 		self.assertEqual(EdutoolsSetting.objects.count(), 1)
+
+
+class EdutoolsSettingsViewTests(TestCase):
+	def setUp(self):
+		self.staff = User.objects.create_user(
+			username="admin", password="password", is_staff=True
+		)
+		self.client.force_login(self.staff)
+
+	def valid_data(self, **overrides):
+		data = {
+			"legal_notice": "https://example.com/impressum",
+			"privacy_policy": "https://example.com/datenschutz",
+			"login_hint": "Bitte mit Schul-Account anmelden.",
+			"registration_mail_text": "Hallo, hier dein Link: #LINK#",
+		}
+		data.update(overrides)
+		return data
+
+	def test_get_creates_settings_object_if_missing(self):
+		EdutoolsSetting.objects.all().delete()
+
+		response = self.client.get("/edutools_settings/")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(EdutoolsSetting.objects.filter(name="settings").count(), 1)
+
+	def test_post_saves_settings(self):
+		response = self.client.post("/edutools_settings/", self.valid_data())
+
+		self.assertRedirects(response, "/edutools_settings/")
+		setting = EdutoolsSetting.objects.get(name="settings")
+		self.assertEqual(setting.legal_notice, "https://example.com/impressum")
+		self.assertEqual(setting.privacy_policy, "https://example.com/datenschutz")
+		self.assertEqual(setting.login_hint, "Bitte mit Schul-Account anmelden.")
+		self.assertEqual(setting.registration_mail_text, "Hallo, hier dein Link: #LINK#")
+
+	def test_mail_text_without_placeholder_is_rejected(self):
+		response = self.client.post(
+			"/edutools_settings/", self.valid_data(registration_mail_text="Ohne Link")
+		)
+
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, "#LINK#")
+		setting = EdutoolsSetting.objects.get(name="settings")
+		self.assertNotEqual(setting.registration_mail_text, "Ohne Link")
+
+	def test_non_staff_cannot_access(self):
+		user = User.objects.create_user(username="teacher", password="password")
+		self.client.force_login(user)
+
+		response = self.client.get("/edutools_settings/")
+
+		self.assertEqual(response.status_code, 302)
+
+	def test_menu_shows_settings_link_for_staff(self):
+		response = self.client.get("/userprofiles/")
+
+		self.assertContains(response, 'href="/edutools_settings/"')
