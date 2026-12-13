@@ -8,6 +8,8 @@ from django.contrib.auth.models import Group
 from django.db import transaction
 import csv
 from django.contrib import messages
+from .forms import EdutoolsSettingForm
+from .models import EdutoolsSetting
 
 
 def edutools_home(request):
@@ -136,3 +138,18 @@ def import_userprofiles_from_csv(request):
         return redirect("userprofiles")
 
     return render(request, "edutools_import_userprofiles.html")
+
+
+@login_required
+@staff_member_required
+def edutools_settings(request):
+    setting, _ = EdutoolsSetting.objects.get_or_create(name="settings")
+    if request.method == "POST":
+        form = EdutoolsSettingForm(request.POST, instance=setting)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Einstellungen gespeichert.")
+            return redirect("edutools_settings")
+    else:
+        form = EdutoolsSettingForm(instance=setting)
+    return render(request, "edutools_settings.html", {"form": form})
