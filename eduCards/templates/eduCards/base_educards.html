@@ -6,8 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{% block title %}eduCards{% endblock title %} · {{ institution_name|default:"eduTools" }}</title>
     <link rel="icon" href="{% static 'images/favicon.png' %}">
-    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
-    <link rel="stylesheet" href="{% static 'css/bootstrap-icons.min.css' %}">
+    {% include 'includes/vendor_assets.html' %}
     <link rel="stylesheet" href="{% static 'eduCards/educards.css' %}">
     {% block extra_head %}{% endblock extra_head %}
   </head>
@@ -67,7 +66,6 @@
       {% endfor %}
     </div>
 
-    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
     <script>
       document.querySelectorAll('.ec-toasts .toast').forEach(function (el) { new bootstrap.Toast(el).show(); });
     </script>

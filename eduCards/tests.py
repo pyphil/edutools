@@ -679,3 +679,24 @@ class DemoCommandTests(EduCardsTestCase):
         self.assertTrue(CardsPage.objects.get(title='Projektwoche Klimawandel').shared_with.filter(pk=colleague.pk).exists())
         # second run doesn't print a new password
         self.assertNotIn('demo_lehrkraft / ', self.call())
+
+
+class StaticAssetTests(EduCardsTestCase):
+    def test_all_referenced_static_files_exist(self):
+        """Every /static/ file linked from eduCards pages must be findable (e.g. Bootstrap after moves)."""
+        import re
+        from django.conf import settings
+        from django.contrib.staticfiles import finders
+
+        self.make_card(attachment=SimpleUploadedFile('a.pdf', b'%PDF-1.4'))
+        self.login_teacher()
+        paths = set()
+        for url in (self.url('cards_page_list'), self.board_url(), self.url('create_cards_page'),
+                    self.url('create_card', category_id=self.category.id)):
+            html = self.client.get(url).content.decode()
+            paths.update(re.findall(r'(?:href|src)="%s([^"?#]+)' % re.escape(settings.STATIC_URL), html))
+            paths.update(re.findall(r'data-pdf-worker="%s([^"?#]+)' % re.escape(settings.STATIC_URL), html))
+        self.assertTrue(any('bootstrap.min.css' in p for p in paths), paths)
+        self.assertTrue(any('bootstrap.bundle.min.js' in p for p in paths), paths)
+        missing = sorted(p for p in paths if not finders.find(p))
+        self.assertEqual(missing, [])
