@@ -10,11 +10,9 @@ class SettingForm(ModelForm):
     class Meta:
         model = Setting
         fields = (
+            'email_to',
             # 'access_token',
             'student_access_token',
-            'email_to',
-            'dsb_link',
-            'mkr_link',
             # 'email_host',
             # 'email_use_tls',
             # 'email_port',
@@ -23,6 +21,12 @@ class SettingForm(ModelForm):
         )
 
         labels = {
+            'email_to': mark_safe('''
+                <div class="mt-3">
+                    <strong>Empfänger-E-Mail-Adresse für Benachrichtigungen wie Schadenmeldungen</strong>
+                </div>
+                '''
+            ),
             # 'access_token': mark_safe('''
             #     <div class="mt-3">
             #         <strong>Access Token</strong><br>
@@ -53,17 +57,6 @@ class SettingForm(ModelForm):
                 </div>
                 '''
             ),
-            'email_to': mark_safe('''
-                <div class="mt-3">
-                    <h3>E-Mail-Konfiguration</h3>
-                    <div class="alert alert-info">
-                        Die Absenderadresse (DEFAULT_FROM_EMAIL) und die SMTP-Konfiguration werden in der Datei .env vorgenommen.
-                    </div>
-                    <strong>Empfänger-E-Mail-Adresse für Benachrichtigungen wie Schadenmeldungen</strong>
-                '''
-            ),
-            'dsb_link': "Link zum Digitalen Schwarzen Brett",
-            'mkr_link': "Link zum Medienkompetenzrahmen",
             # 'email_host': mark_safe('''
             #     <div class="mt-3">
             #         <strong>SMTP-Host für den Versand (z.B.: smtp.office365.com)</strong>
@@ -95,8 +88,6 @@ class SettingForm(ModelForm):
             'access_token': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'student_access_token': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'email_to': forms.TextInput(attrs={'class': 'form-control'}),
-            'dsb_link': forms.URLInput(attrs={'class': 'form-control'}),
-            'mkr_link': forms.URLInput(attrs={'class': 'form-control'}),
             # 'email_host': forms.TextInput(attrs={'class': 'form-control'}),
             # 'email_use_tls': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             # 'email_port': forms.NumberInput(attrs={'class': 'form-control', 'type': 'number'}),

@@ -2,9 +2,6 @@
 {% block content %}
 
 <h3>Einstellungen</h3>
-<div class="alert alert-info">
-  Name und Logo der Institution werden in den <a href="{% url 'edutools_settings' %}">eduTools Settings</a> eingestellt.
-</div>
 <form method="post">
   {% csrf_token %}
   {{ form.as_p }}
