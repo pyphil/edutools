@@ -49,11 +49,11 @@ class SettingForm(ModelForm):
                 <div class="mt-3">
                     <strong>Student Access Token für die Nutzerliste</strong>
                     <div class="alert alert-info">
-                        Die URL zur Nutzerliste auf Schülerendgeräten kann durch ein Access Toke als URL-Parameter geschützt werden und lautet dann z.B.<br>
+                        Die URL zur Nutzerliste auf Schülerendgeräten kann durch ein Access Token als URL-Parameter geschützt werden und lautet dann z.B.<br>
                         <code>https://buchungstool.institution.org<b><mark>/userlist/select/?access=2s3x5W6...</b></mark></code><br>
                         Diese URL sollte auf berechtigten Konten und Geräten zum Eintrag in die Nutzerliste verteilt werden.
                     </div>
-                    Aktuelles Token für den Zugriff auf die Nutzerliste (bei leerem Feld wird kein Accesss Token genutzt):
+                    Aktuelles Token für den Zugriff auf die Nutzerliste (bei leerem Feld wird kein Access Token genutzt):
                 </div>
                 '''
             ),
