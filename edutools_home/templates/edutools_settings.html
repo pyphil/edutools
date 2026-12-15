@@ -13,11 +13,19 @@
         {% endfor %}
     {% endif %}
 
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {% if form.non_field_errors %}
             <div class="alert alert-danger">{{ form.non_field_errors }}</div>
         {% endif %}
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header"><b>Institution</b></div>
+            <div class="card-body">
+                {% include 'includes/edutools_settings_field.html' with field=form.institution %}
+                {% include 'includes/edutools_settings_field.html' with field=form.logo %}
+            </div>
+        </div>
 
         <div class="card shadow-sm mb-4">
             <div class="card-header"><b>Rechtliches</b></div>

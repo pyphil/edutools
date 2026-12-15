@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from .models import Student, Code, CodeDeletion, Config
 from .forms import StudentForm, MailForm
+from accounts.mail import get_sender_address
 from datetime import datetime
 from django.core.mail import send_mail
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -8,7 +9,10 @@ from django.contrib.admin.views.decorators import staff_member_required
 
 
 def send_codes_and_mail(student_ids):
-    noreply = Config.objects.get(name="noreply-mail")
+    """Returns False without using up any codes if no sender address is configured."""
+    sender = get_sender_address()
+    if not sender:
+        return False
     for id in student_ids:
         student = Student.objects.get(id=id)
         oldcode = student.code
@@ -34,10 +38,11 @@ def send_codes_and_mail(student_ids):
         send_mail(
             'WLAN-CODE',
             mail_text,
-            noreply,
+            sender,
             [student.email],
             fail_silently=True,
         )
+    return True
 
 
 def is_teacher(user):
@@ -177,8 +182,7 @@ def students(request, alert=None):
             else:
                 # check number of codes
                 if remaining_year >= len(student_ids):
-                    alert = 1
-                    send_codes_and_mail(student_ids)
+                    alert = 1 if send_codes_and_mail(student_ids) else 3
                 else:
                     alert = 2
 
@@ -188,8 +192,7 @@ def students(request, alert=None):
                 # put one student in a list
                 student_ids = []
                 student_ids.append(request.POST.get('send'))
-                alert = 1
-                send_codes_and_mail(student_ids)
+                alert = 1 if send_codes_and_mail(student_ids) else 3
             else:
                 alert = 2
 
@@ -201,8 +204,7 @@ def students(request, alert=None):
                 student_ids.append(student.id)
             # check number of codes
             if remaining_year >= len(student_ids):
-                alert = 1
-                send_codes_and_mail(student_ids)
+                alert = 1 if send_codes_and_mail(student_ids) else 3
             else:
                 alert = 2
 
