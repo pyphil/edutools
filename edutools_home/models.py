@@ -17,6 +17,8 @@ Viele Grüße vom eduTools-Admin
 
 class EdutoolsSetting(models.Model):
     name = models.CharField(max_length=10, blank=True)
+    institution = models.CharField(max_length=50, blank=True)
+    logo = models.FileField(blank=True, upload_to='logo/')
     login_hint = models.TextField(blank=True)
     legal_notice = models.URLField(blank=True)
     privacy_policy = models.URLField(blank=True)

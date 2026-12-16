@@ -10,14 +10,9 @@ class SettingForm(ModelForm):
     class Meta:
         model = Setting
         fields = (
-            'institution',
-            'logo',
+            'email_to',
             # 'access_token',
             'student_access_token',
-            'email_to',
-            'noreply_mail',
-            'dsb_link',
-            'mkr_link',
             # 'email_host',
             # 'email_use_tls',
             # 'email_port',
@@ -26,15 +21,9 @@ class SettingForm(ModelForm):
         )
 
         labels = {
-            'institution': mark_safe('''
+            'email_to': mark_safe('''
                 <div class="mt-3">
-                    <strong>Kurzname der Institution zur Anzeige in der Kopfzeile</strong>
-                </div>
-                '''
-                ),
-            'logo': mark_safe('''
-                <div class="mt-3">
-                    <strong>Hochladen eines Logos</strong><br>
+                    <strong>Empfänger-E-Mail-Adresse für Benachrichtigungen wie Schadenmeldungen</strong>
                 </div>
                 '''
             ),
@@ -60,30 +49,14 @@ class SettingForm(ModelForm):
                 <div class="mt-3">
                     <strong>Student Access Token für die Nutzerliste</strong>
                     <div class="alert alert-info">
-                        Die URL zur Nutzerliste auf Schülerendgeräten kann durch ein Access Toke als URL-Parameter geschützt werden und lautet dann z.B.<br>
+                        Die URL zur Nutzerliste auf Schülerendgeräten kann durch ein Access Token als URL-Parameter geschützt werden und lautet dann z.B.<br>
                         <code>https://buchungstool.institution.org<b><mark>/userlist/select/?access=2s3x5W6...</b></mark></code><br>
                         Diese URL sollte auf berechtigten Konten und Geräten zum Eintrag in die Nutzerliste verteilt werden.
                     </div>
-                    Aktuelles Token für den Zugriff auf die Nutzerliste (bei leerem Feld wird kein Accesss Token genutzt):
+                    Aktuelles Token für den Zugriff auf die Nutzerliste (bei leerem Feld wird kein Access Token genutzt):
                 </div>
                 '''
             ),
-            'noreply_mail': mark_safe('''
-                <div class="mt-3">
-                    <h3>E-Mail-Konfiguration</h3>
-                     <div class="alert alert-info">
-                        Die E-Mail-Konfiguration (SMTP-Konfiguration einer Noreply-Adresse) muss in der Datei local_settings.py vorgenommen werden.
-                     </div>
-                    <strong>Noreply-Adresse, die als Versandadresse für Benachrichtigungen dient (konfigurierte noreply-Adresse oder eine andere Adresse, falls das Konto dies unterstützt):</strong>
-                '''
-            ),
-            'email_to': mark_safe('''
-                <div class="mt-3">
-                    <strong>Empfänger-E-Mail-Adresse für Benachrichtigungen wie Schadenmeldungen</strong>
-                '''
-            ),
-            'dsb_link': "Link zum Digitalen Schwarzen Brett",
-            'mkr_link': "Link zum Medienkompetenzrahmen",
             # 'email_host': mark_safe('''
             #     <div class="mt-3">
             #         <strong>SMTP-Host für den Versand (z.B.: smtp.office365.com)</strong>
@@ -112,15 +85,9 @@ class SettingForm(ModelForm):
         }
 
         widgets = {
-            'institution': forms.TextInput(attrs={'class': 'form-control'}),
             'access_token': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'student_access_token': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            # Standard widget for logo instead of form-control 
-            # 'logo': forms.FileInput(attrs={'class': 'form-control'}),
             'email_to': forms.TextInput(attrs={'class': 'form-control'}),
-            'noreply_mail': forms.TextInput(attrs={'class': 'form-control'}),
-            'dsb_link': forms.URLInput(attrs={'class': 'form-control'}),
-            'mkr_link': forms.URLInput(attrs={'class': 'form-control'}),
             # 'email_host': forms.TextInput(attrs={'class': 'form-control'}),
             # 'email_use_tls': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             # 'email_port': forms.NumberInput(attrs={'class': 'form-control', 'type': 'number'}),

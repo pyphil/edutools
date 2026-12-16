@@ -31,7 +31,6 @@ class CodeDeletion(models.Model):
 
 class Config(models.Model):
     NAME_CHOICES = [
-        ('noreply-mail', 'noreply-E-Mail-Absenderadresse'),
         ('mail_text', 'Mailtext zum Versand der Codes'),
         ('lnk_controller', 'Link zum WLAN-Controller'),
         ('access', 'Access Key'),

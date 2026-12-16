@@ -131,8 +131,8 @@ TEMPLATES = [
                 'django.template.context_processors.media',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                # make instution name and logo available to base.html via context processors
-                'buchungstool.context_processors.add_institution',
+                # make institution name and logo available to all base templates
+                'edutools_home.context_processors.get_institution',
                 # get logout url for base.html via context processor
                 'buchungstool.context_processors.get_logout_url',
                 # get login hint for login.html
