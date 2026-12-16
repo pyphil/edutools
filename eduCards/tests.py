@@ -700,3 +700,14 @@ class StaticAssetTests(EduCardsTestCase):
         self.assertTrue(any('bootstrap.bundle.min.js' in p for p in paths), paths)
         missing = sorted(p for p in paths if not finders.find(p))
         self.assertEqual(missing, [])
+
+
+class HomeTileTests(EduCardsTestCase):
+    def test_home_page_links_to_educards_with_icon(self):
+        from django.contrib.staticfiles import finders
+
+        self.login_teacher()
+        html = self.client.get(reverse('edutools_home')).content.decode()
+        self.assertIn('href="%s"' % self.url('cards_page_list'), html)
+        self.assertIn('images/educards.png', html)
+        self.assertIsNotNone(finders.find('images/educards.png'))
