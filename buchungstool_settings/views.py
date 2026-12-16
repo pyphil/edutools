@@ -2,7 +2,6 @@ from django.shortcuts import render, redirect
 from .forms import SettingForm, InfoFrontpageForm, Setting, CategoryForm, RoomForm
 from buchungstool.models import Category, Room
 from .forms import Device, DeviceForm
-import os
 from django.forms import modelformset_factory
 from django.contrib.auth.decorators import login_required
 from django.contrib.admin.views.decorators import staff_member_required
@@ -14,23 +13,14 @@ from django.db.models import Max
 def settings(request):
     obj, created = Setting.objects.get_or_create(name='settings')
     # If created True -> First start -> show settings
-    if obj.logo:
-        filepath = str(obj.logo.file)
-    else:
-        filepath = None
     if request.method == 'GET':
         # suppress colon with an empty label_suffix
         f = SettingForm(instance=obj, label_suffix="")
         return render(request, 'buchungstool_settings.html', {'form': f})
 
     if request.method == 'POST':
-        f = SettingForm(request.POST, request.FILES, instance=obj)
+        f = SettingForm(request.POST, instance=obj)
         if f.is_valid():
-            if request.FILES.get('logo') and filepath is not None:
-                try:
-                    os.remove(filepath)
-                except FileNotFoundError:
-                    print("No file to delete.")
             f.save()
 
         return redirect('buchungstoolRooms')

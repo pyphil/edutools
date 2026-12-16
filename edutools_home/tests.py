@@ -1,5 +1,14 @@
+import tempfile
+from io import StringIO
+from pathlib import Path
+from unittest import mock
+
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TestCase, TransactionTestCase, override_settings
 
 from accounts.models import UserProfile
 from WLANCodesWebApp.models import Config
@@ -143,3 +152,97 @@ class EdutoolsSettingsViewTests(TestCase):
 		response = self.client.get("/userprofiles/")
 
 		self.assertContains(response, 'href="/edutools_settings/"')
+
+	def test_institution_is_shown_in_all_apps(self):
+		EdutoolsSetting.objects.update_or_create(
+			name="settings", defaults={"institution": "Testschule", "logo": "logo/test.png"}
+		)
+
+		for url in ("/", "/booking/", "/mkr/", "/userlist/select/"):
+			with self.subTest(url=url):
+				response = self.client.get(url)
+				self.assertContains(response, "Testschule")
+				self.assertContains(response, 'src="/logo/test.png"')
+		for url in ("/wlan-codes/", "/qrcode_generator/", "/library_manager/"):
+			with self.subTest(url=url):
+				self.assertContains(self.client.get(url), 'src="/logo/test.png"')
+
+	def test_logo_upload_replace_and_clear(self):
+		with tempfile.TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+			logo_dir = Path(media, "logo")
+			for name in ("eins.png", "zwei.png"):
+				self.client.post("/edutools_settings/", self.valid_data(
+					institution="Testschule", logo=SimpleUploadedFile(name, b"png")
+				))
+				self.assertEqual([f.name for f in logo_dir.iterdir()], [name])
+
+			# saving without a new file keeps the logo
+			self.client.post("/edutools_settings/", self.valid_data())
+			self.assertEqual(EdutoolsSetting.objects.get(name="settings").logo.name, "logo/zwei.png")
+
+			self.client.post("/edutools_settings/", self.valid_data(**{"logo-clear": "on"}))
+			self.assertEqual(EdutoolsSetting.objects.get(name="settings").logo.name, "")
+			self.assertEqual(list(logo_dir.iterdir()), [])
+
+	def test_page_works_if_logo_file_is_missing(self):
+		EdutoolsSetting.objects.update_or_create(
+			name="settings", defaults={"logo": "logo/fehlt.png"}
+		)
+
+		self.assertEqual(self.client.get("/edutools_settings/").status_code, 200)
+		self.assertRedirects(
+			self.client.post("/edutools_settings/", self.valid_data()), "/edutools_settings/"
+		)
+
+
+class InstitutionMigrationTests(TransactionTestCase):
+	"""Tests for moving the institution settings out of the booking tool."""
+
+	before = [
+		("edutools_home", "0006_edutoolssetting_institution_and_logo"),
+		("buchungstool_settings", "0023_remove_setting_access_token"),
+		("WLANCodesWebApp", "0018_remove_accounts_mail_text_choice"),
+	]
+	after = [
+		("edutools_home", "0007_move_institution_settings"),
+		("buchungstool_settings", "0024_remove_central_settings"),
+		("WLANCodesWebApp", "0019_remove_noreply_mail"),
+	]
+
+	def migrate(self, targets):
+		MigrationExecutor(connection).migrate(targets)
+		return MigrationExecutor(connection).loader.project_state(targets).apps
+
+	def tearDown(self):
+		call_command("migrate", verbosity=0, skip_checks=True)
+
+	@override_settings(DEFAULT_FROM_EMAIL="")
+	def test_values_are_moved_and_old_senders_reported(self):
+		apps = self.migrate(self.before)
+		apps.get_model("buchungstool_settings", "Setting").objects.update_or_create(
+			name="settings",
+			defaults={
+				"institution": "Testschule",
+				"logo": "logo/test.png",
+				"noreply_mail": "alt@schule.example",
+			},
+		)
+		apps.get_model("WLANCodesWebApp", "Config").objects.create(
+			name="noreply-mail", setting="wlan@schule.example"
+		)
+
+		with mock.patch("sys.stdout", new_callable=StringIO) as stdout:
+			apps = self.migrate(self.after)
+
+		self.assertIn("alt@schule.example, wlan@schule.example", stdout.getvalue())
+		setting = apps.get_model("edutools_home", "EdutoolsSetting").objects.get(name="settings")
+		self.assertEqual(setting.institution, "Testschule")
+		self.assertEqual(setting.logo.name, "logo/test.png")
+		self.assertFalse(
+			apps.get_model("WLANCodesWebApp", "Config").objects.filter(name="noreply-mail").exists()
+		)
+
+		apps = self.migrate(self.before)
+		old = apps.get_model("buchungstool_settings", "Setting").objects.get(name="settings")
+		self.assertEqual(old.institution, "Testschule")
+		self.assertEqual(old.logo.name, "logo/test.png")

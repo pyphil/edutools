@@ -9,25 +9,24 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from WLANCodesWebApp.models import Config
 from edutools_home.models import DEFAULT_REGISTRATION_MAIL_TEXT, EdutoolsSetting
 
+from .checks import check_sender_address
 from .models import RegistrationID, UserProfile
 
 PASSWORD = 'S3hrGeheim!x'
 HOST = 'edutools.example.org'
 
 
-@override_settings(ALLOWED_HOSTS=[HOST], EMAIL_LINKS_USE_HTTPS=True, DEFAULT_FROM_EMAIL='')
+@override_settings(ALLOWED_HOSTS=[HOST], EMAIL_LINKS_USE_HTTPS=True, DEFAULT_FROM_EMAIL='noreply@example.org')
 class AccountsTestCase(TestCase):
     def setUp(self):
         # rate limit counters live in the cache
         cache.clear()
         self.client.defaults['HTTP_HOST'] = HOST
 
-    def create_mail_config(self, text='Hier ist dein Link: #LINK#', sender='noreply@example.org'):
+    def create_mail_config(self, text='Hier ist dein Link: #LINK#'):
         EdutoolsSetting.objects.update_or_create(name='settings', defaults={'registration_mail_text': text})
-        Config.objects.create(name='noreply-mail', setting=sender)
 
 
 class EmailCheckTests(AccountsTestCase):
@@ -100,8 +99,8 @@ class EmailCheckTests(AccountsTestCase):
 
         self.assertEqual(response.context['email_error'], 'mail_failed')
 
+    @override_settings(DEFAULT_FROM_EMAIL='')
     def test_missing_sender_is_reported(self):
-        Config.objects.filter(name='noreply-mail').delete()
         with self.assertLogs('accounts', level='ERROR'):
             response = self.client.post(self.url, {'mail': 'max.muster@schule.de'})
 
@@ -117,13 +116,6 @@ class EmailCheckTests(AccountsTestCase):
         self.assertNotIn('#LINK#', body)
         self.assertIn('48 Stunden gültig', body)
         self.assertIn(f'https://{HOST}/accounts/register/{RegistrationID.objects.get().uuid}/', body)
-
-    @override_settings(DEFAULT_FROM_EMAIL='fallback@example.org')
-    def test_sender_falls_back_to_default_from_email(self):
-        Config.objects.filter(name='noreply-mail').delete()
-        self.client.post(self.url, {'mail': 'max.muster@schule.de'})
-
-        self.assertEqual(mail.outbox[0].from_email, 'fallback@example.org')
 
     def test_rate_limit_per_email(self):
         for _ in range(3):
@@ -232,6 +224,15 @@ class RegisterTests(AccountsTestCase):
         self.assertTrue(RegistrationID.objects.exists())
 
 
+class SenderAddressCheckTests(AccountsTestCase):
+    def test_no_warning_if_sender_is_configured(self):
+        self.assertEqual(check_sender_address(None), [])
+
+    @override_settings(DEFAULT_FROM_EMAIL=' ')
+    def test_warning_if_sender_is_missing(self):
+        self.assertEqual([w.id for w in check_sender_address(None)], ['accounts.W001'])
+
+
 class PasswordResetTests(AccountsTestCase):
     url = reverse('password_reset')
 
@@ -251,12 +252,7 @@ class PasswordResetTests(AccountsTestCase):
         self.assertRegex(message.body, rf'https://{re.escape(HOST)}/accounts/reset/[^/]+/[^/]+/')
         self.assertIn('max', message.body)
 
-    @override_settings(DEFAULT_FROM_EMAIL='fallback@example.org')
-    def test_reset_sender_falls_back_to_default_from_email(self):
-        self.client.post(self.url, {'email': 'max.muster@schule.de'})
-
-        self.assertEqual(mail.outbox[0].from_email, 'fallback@example.org')
-
+    @override_settings(DEFAULT_FROM_EMAIL='')
     def test_missing_sender_is_logged(self):
         with self.assertLogs('accounts', level='ERROR'):
             self.client.post(self.url, {'email': 'max.muster@schule.de'})

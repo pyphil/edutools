@@ -3,8 +3,6 @@ import logging
 
 from django.conf import settings
 
-from WLANCodesWebApp.models import Config
-
 logger = logging.getLogger(__name__)
 
 
@@ -22,16 +20,12 @@ def post_email_ratelimit_key(field_name):
 
 def get_sender_address():
     """
-    Sender address for account e-mails: the 'noreply-mail' Config entry,
-    falling back to DEFAULT_FROM_EMAIL. Returns '' if neither is configured.
+    Sender address for all e-mails sent by eduTools: DEFAULT_FROM_EMAIL from
+    the .env file. Returns '' if it is not configured.
     """
-    config = Config.objects.filter(name='noreply-mail').first()
-    sender = (config.setting.strip() if config else '') or (settings.DEFAULT_FROM_EMAIL or '').strip()
+    sender = (settings.DEFAULT_FROM_EMAIL or '').strip()
     if not sender:
-        logger.error(
-            "No sender address configured for account e-mails: set the Config entry "
-            "'noreply-mail' or DEFAULT_FROM_EMAIL."
-        )
+        logger.error("No sender address configured for e-mails: set DEFAULT_FROM_EMAIL in the .env file.")
     return sender
 
 

@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from buchungstool.models import Booking, Room
 from buchungstool_settings.models import Setting
 from .models import DevicelistEntry, Device, Status
+from accounts.mail import get_sender_address
 from accounts.models import UserProfile
 from .forms import DevicelistEntryForm, DevicelistEntryFormLoggedIn
 from django.core.mail import send_mail
@@ -293,21 +294,18 @@ def lastDeviceUsers(request, room, date, dev):
 
 
 def send_support_mail(subject, mail_text, email_to_second):
-    try:
-        settings = Setting.objects.filter(name='settings').first()
-    except Exception as e:
-        print(e)
-        print("No Settings object with email configuration yet.")
+    settings = Setting.objects.filter(name='settings').first()
+    email_to = settings.email_to if settings else ''
+    recipients = [address for address in (email_to, email_to_second) if address]
+    if not recipients:
         return
-    email_to = settings.email_to
-    noreply = settings.noreply_mail
-    recipients = [email_to]
-    if email_to_second:
-        recipients.append(email_to_second)
+    sender = get_sender_address()
+    if not sender:
+        return
     send_mail(
         subject,
         mail_text,
-        noreply,
+        sender,
         recipients,
         fail_silently=True,
     )

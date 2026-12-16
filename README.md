@@ -110,10 +110,15 @@ EMAIL_HOST_PASSWORD=your-email-password
 DEFAULT_FROM_EMAIL=your-email@example.com
 ```
 
-Registration and password reset mails are sent from the address in the *Config* entry `noreply-mail`
-(admin area), falling back to `DEFAULT_FROM_EMAIL`. At least one of them must be set, otherwise no mails
-can be sent. The text of the registration mail is edited in the admin area under *Edutools settings*
-(field *Mailtext bei Accounterstellung*, placeholder `#LINK#`); a default text is created with the database. Errors while sending mails are logged to the web server error log (or to `LOG_FILE`, if set).
+All mails (registration, password reset, appointments, Wi-Fi codes, support tickets) are sent from
+`DEFAULT_FROM_EMAIL`. It must be set, otherwise no mails can be sent; `python manage.py check` shows a warning
+if it is missing. The sender address can no longer be set in the admin area or in the booking tool: when
+updating an older installation, `python manage.py migrate` shows the addresses used so far if they differ from
+`DEFAULT_FROM_EMAIL`.
+
+Name and logo of the institution, the links to the legal notice and privacy policy, the login hint and the text
+of the registration mail (placeholder `#LINK#`) are edited by admins in the user menu under *eduTools Settings*;
+a default mail text is created with the database. Errors while sending mails are logged to the web server error log (or to `LOG_FILE`, if set).
 
 Make sure that:
 
