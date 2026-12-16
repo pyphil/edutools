@@ -145,9 +145,12 @@ def import_userprofiles_from_csv(request):
 def edutools_settings(request):
     setting, _ = EdutoolsSetting.objects.get_or_create(name="settings")
     if request.method == "POST":
-        form = EdutoolsSettingForm(request.POST, instance=setting)
+        old_logo = setting.logo.name
+        form = EdutoolsSettingForm(request.POST, request.FILES, instance=setting)
         if form.is_valid():
-            form.save()
+            setting = form.save()
+            if old_logo and old_logo != setting.logo.name:
+                setting.logo.storage.delete(old_logo)
             messages.success(request, "Einstellungen gespeichert.")
             return redirect("edutools_settings")
     else:

@@ -10,8 +10,6 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from WLANCodesWebApp.models import Config
-
 from .forms import AppointmentForm
 from .models import Appointment, AppointmentMail, AppointmentSetting
 
@@ -33,11 +31,11 @@ def booking_data(**overrides):
     return data
 
 
-@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+                   DEFAULT_FROM_EMAIL='noreply@schule.example')
 class AppointmentTestCase(TestCase):
     def setUp(self):
         cache.clear()
-        Config.objects.create(name='noreply-mail', setting='noreply@schule.example')
         AppointmentMail.objects.create(
             mail_text='Termin für #KIND# am #DATUM# um #UHRZEIT#',
             mail_text_reminder='Erinnerung: #KIND# am #DATUM# um #UHRZEIT#',
@@ -180,7 +178,6 @@ class PublicBookingTests(AppointmentTestCase):
         self.assertRedirects(self.book(), reverse('success_appointment'))
 
     def test_booking_works_without_mail_configuration(self):
-        Config.objects.all().delete()
         AppointmentMail.objects.all().delete()
         with self.settings(DEFAULT_FROM_EMAIL=''):
             response = self.book()

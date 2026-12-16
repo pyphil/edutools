@@ -70,6 +70,10 @@ tbody td {
 <div class="alert alert-danger" role="alert">
   Es sind nicht genügend Codes vorrätig, um diese Aktion auszuführen!
 </div>
+{% elif alert == 3 %}
+<div class="alert alert-danger" role="alert">
+  Es wurden keine Codes versendet: In der Datei .env ist keine Absenderadresse (DEFAULT_FROM_EMAIL) eingetragen.
+</div>
 {% endif %}
 <form method="post">
   {% csrf_token %}

@@ -1,6 +1,14 @@
 from .models import EdutoolsSetting
 
 
+def get_institution(request):
+    obj = EdutoolsSetting.objects.filter(name='settings').first()
+    return {
+        'institution_name': obj.institution if obj else '',
+        'institution_logo': obj.logo if obj else '',
+    }
+
+
 def get_login_hint(request):
     try:
         obj = EdutoolsSetting.objects.get(name='settings')
