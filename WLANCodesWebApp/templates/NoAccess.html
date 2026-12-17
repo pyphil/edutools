@@ -1,8 +1,7 @@
-<head>
-{% include 'includes/vendor_assets.html' %}
-</head>
+{% extends 'base.html' %}
+{% block title %}Kein Zugang{% endblock title %}
+{% block main_class %}ec-main ec-main-sm container{% endblock main_class %}
 
-<div class="container">
-  <p></p>
-  <h2>Kein Zugang</h2>
-</div>
+{% block content %}
+{% include 'includes/no_access.html' %}
+{% endblock content %}

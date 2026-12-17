@@ -1,18 +1,16 @@
-{% extends 'edutools_base.html' %}  
-{% block content %}
- 
-  <div class="row justify-content-center">
-    <div class="card shadow" style="width: 800px;">
-      <div class="card-body">
-        <h4 class="mb-4">Registrierungslink</h4>
-        <p>
-          <div class="alert alert-info">
-            Wir haben eine Nachricht mit einem Registierungslink an deine E-Mail-Adresse geschickt. 
-            Bitte klicke diesen Link an, um deine Registrierung durchzuführen.
-          </div>
-        </p>
-      </div>
-    </div>
-  </div>
+{% extends 'edutools_base.html' %}
+{% block title %}Registrierungslink{% endblock title %}
+{% block main_class %}ec-main ec-main-sm container{% endblock main_class %}
 
+{% block content %}
+<div class="card">
+  <div class="card-body p-4 text-center">
+    <div class="display-6 mb-2" style="color: var(--ec-accent);"><i class="bi bi-envelope-check"></i></div>
+    <h1 class="h4 fw-bold">Registrierungslink</h1>
+    <p class="text-secondary mb-0">
+      Wir haben eine Nachricht mit einem Registierungslink an deine E-Mail-Adresse geschickt.
+      Bitte klicke diesen Link an, um deine Registrierung durchzuführen.
+    </p>
+  </div>
+</div>
 {% endblock content %}

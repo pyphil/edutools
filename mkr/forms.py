@@ -48,10 +48,10 @@ class KompetenzkarteForm(ModelForm):
             'technik': forms.TextInput(attrs={'class': 'form-control'}),
             'medienkenntnisse_lul': forms.Textarea(attrs={'class': 'form-control', 'rows': '2'}),
             # 'alle_teil': forms.Select(),
-            'alle_teil': forms.Select(attrs={'class': 'form-select form-select-sm', 'style': 'width: 200px;'}),
+            'alle_teil': forms.Select(attrs={'class': 'form-select', 'style': 'max-width: 260px;'}),
             # 'pflicht_empf': forms.RadioSelect(),
-            'pflicht_empf': forms.Select(attrs={'class': 'form-select form-select-sm', 'style': 'width: 200px;'}),
+            'pflicht_empf': forms.Select(attrs={'class': 'form-select', 'style': 'max-width: 260px;'}),
             # 'durchf_planung': forms.RadioSelect(),
-            'durchf_planung': forms.Select(attrs={'class': 'form-select form-select-sm', 'style': 'width: 200px;'}),
+            'durchf_planung': forms.Select(attrs={'class': 'form-select', 'style': 'max-width: 260px;'}),
             'download': forms.ClearableFileInput({'class': 'form-control'}),
         }

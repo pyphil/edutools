@@ -8,7 +8,6 @@ from io import BytesIO
 from django.http import FileResponse
 from edutools_site.file_utils import safe_media_path
 from django.contrib.auth.decorators import login_required
-import os
 
 
 @login_required
@@ -30,10 +29,13 @@ def generate_qr_code(request):
             return redirect(reverse('generate_qr_code') + '?alert=True')
 
         elif request.POST.get('delete'):
-            obj = QRCodeModel.objects.get(id=request.POST.get('delete'))
-            if os.path.exists(str(obj.image.file)) and request.user.id == obj.user.id:
-                os.remove(str(obj.image.file))
+            obj = QRCodeModel.objects.filter(id=request.POST.get('delete'), user=request.user).first()
+            if obj:
+                image = obj.image
                 obj.delete()
+                # A file that is already gone is fine. Keep it if another entry uses the same file.
+                if image and not QRCodeModel.objects.filter(image=image.name).exists():
+                    image.storage.delete(image.name)
             return redirect('generate_qr_code')
 
     form = QRCodeForm()

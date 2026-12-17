@@ -1,0 +1,33 @@
+<article class="ec-card ec-mkr-card">
+  <div class="ec-mkr-card-head">
+    <span>{{ obj.fach }} • {{ obj.get_jgst_display }}</span>
+    {% if user.is_authenticated %}
+      <a href="{% url 'karte_bearbeiten' obj.id %}" class="ec-icon-btn" title="Karte bearbeiten" aria-label="Karte bearbeiten"><i class="bi bi-pencil"></i></a>
+    {% endif %}
+  </div>
+  <h3>{{ obj.vorhaben }}</h3>
+  <dl class="ec-mkr-facts">
+    <dt>Detaillierte Informationen befinden sich hier</dt><dd>{{ obj.info|urlizetrunc:40 }}</dd>
+    <dt>Medienkompetenz</dt><dd>{{ obj.medienkompetenz|urlizetrunc:40 }}</dd>
+    <dt>Benötigtes Vorwissen der Schüler:innen</dt><dd>{{ obj.vorwissen_sus|urlizetrunc:40 }}</dd>
+    <dt>Benötigte Technik/Software</dt><dd>{{ obj.technik|urlizetrunc:40 }}</dd>
+    {% if user.is_authenticated %}
+      <dt>Vorausgesetzte Medienkenntnisse der Lehrer:innen</dt><dd>{{ obj.medienkenntnisse_lul|urlizetrunc:40 }}</dd>
+    {% endif %}
+    <dt>Das Vorhaben ...</dt>
+    <dd class="ec-mkr-tags">
+      <span class="ec-status is-info">{{ obj.get_alle_teil_display }}</span>
+      <span class="ec-status {% if obj.pflicht_empf == '0' %}is-ok{% endif %}">{{ obj.get_pflicht_empf_display }}</span>
+      <span class="ec-status {% if obj.durchf_planung == '1' %}is-warn{% else %}is-ok{% endif %}">{{ obj.get_durchf_planung_display }}</span>
+    </dd>
+    {% if user.is_authenticated and obj.download %}
+      <dt>Anhang</dt><dd><a href="{% url 'download' obj.download|cut:'downloads/' %}"><i class="bi bi-paperclip"></i> {{ obj.download|cut:'downloads/' }}</a></dd>
+    {% endif %}
+  </dl>
+  {% if user.is_authenticated %}
+    <footer>
+      Erstellt: {{ obj.user }}, {{ obj.created }}
+      {% if obj.last_user %}<br>Geändert: {{ obj.last_user }}, {{ obj.changed }}{% endif %}
+    </footer>
+  {% endif %}
+</article>

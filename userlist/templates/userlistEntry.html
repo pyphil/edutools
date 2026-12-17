@@ -1,53 +1,46 @@
 {% extends 'base_userlist.html' %}
+
 {% block content %}
+<div class="ec-head"><div class="ec-head-text">
+  <h1>Eintrag in die Nutzerliste</h1>
+  <p class="fw-semibold">{{ selection_data.short_name }}: {{ selection_data.stunde }}. Std. {{ selection_data.krzl }} - {{ selection_data.lerngruppe }}</p>
+</div></div>
 
-<div class="container">
-    <div class="card shadow bg-light mb-4">
-        <div class="card-body">
-            <h2 class="mb-3">Eintrag in die Nutzerliste</h2>
-            <h4 class="mb-3">{{selection_data.short_name}}: {{selection_data.stunde}}. Std. {{ selection_data.krzl }} - {{selection_data.lerngruppe}}</h3>
-            <div class="row mb-4">
-                <div class="col">
-                    <p>Alle, die an diesem iPad arbeiten, übernehmen die Verantwortung dafür, dass dieses Gerät im gleichen Zustand zurückgegeben wird, wie ihr es bekommen habt. 
-                    <strong>Wenn Euch etwas am Gerät auffällt, meldet ihr dies direkt zu Beginn der Lehrkraft.</strong></p>
+{% if error %}
+  <div class="alert alert-danger">
+    Du hast kein iPad ausgewählt. Bitte wähle deine iPad-Nummer aus und trage die Namen ein.
+  </div>
+{% endif %}
 
-                    <p>Tragt Eure iPad-Nummer und die Stift-Nummer (wenn ihr einen benutzt, sonst leer lassen) hier ein:</p>
-                </div>
-            </div>
-            {% if error %}
-                <div class="alert alert-danger">
-                    Du hast kein iPad ausgewählt. Bitte wähle deine iPad-Nummer aus und trage die Namen ein.
-                </div>
-            {% endif %}
-            <form method="POST">
-                {% csrf_token %}
-                <div class="row mb-4">
-                    <div class="col-2">
-                        <select name="iPad" class="form-select custom-width" aria-label="Default select example">  
-                        {% for number in numbers %}
-                            <option value="{{number}}">{{number}}</option>
-                        {% endfor %}
-                        </select>
-                        <small><strong>iPad-Nr.</strong></small>
-                    </div>
-                    <div class="col-2">
-                        <select name="pencil" class="form-select custom-width" aria-label="Default select example"> 
-                        {% for number in numbers %}
-                            <option value="{{number}}">{{number}}</option>
-                        {% endfor %}
-                        </select>
-                        <small><strong>Stift-Nr.</strong></small>
-                    </div>
-                    <div class="col">
-                        <input type="text" class="form-control" name="students" maxlength="120"><small>Schüler*innen (<strong>Vornamen</strong> mit Komma getrennt, wenn nötig mit Anfangsbuchstabe des Nachnamens.)</small>
-                    </div>
-                    <div class="col-auto">
-                        <button type="submit" class="btn btn-primary" name="selection" value="{{ selection_id }}">Speichern</button>
-                    </div>
-                </div>
-            </form>
+<div class="card">
+  <div class="card-body p-4">
+    <p>Alle, die an diesem iPad arbeiten, übernehmen die Verantwortung dafür, dass dieses Gerät im gleichen Zustand zurückgegeben wird, wie ihr es bekommen habt.
+    <strong>Wenn Euch etwas am Gerät auffällt, meldet ihr dies direkt zu Beginn der Lehrkraft.</strong></p>
+    <p>Tragt Eure iPad-Nummer und die Stift-Nummer (wenn ihr einen benutzt, sonst leer lassen) hier ein:</p>
+
+    <form method="POST">
+      {% csrf_token %}
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-3">
+          <label class="form-label" for="iPad">iPad-Nr.</label>
+          <select name="iPad" id="iPad" class="form-select form-select-lg">
+            {% for number in numbers %}<option value="{{ number }}">{{ number }}</option>{% endfor %}
+          </select>
         </div>
-    </div>
+        <div class="col-6 col-sm-3">
+          <label class="form-label" for="pencil">Stift-Nr.</label>
+          <select name="pencil" id="pencil" class="form-select form-select-lg">
+            {% for number in numbers %}<option value="{{ number }}">{{ number }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="students">Schüler*innen</label>
+          <input type="text" class="form-control form-control-lg" name="students" id="students" maxlength="120" autocomplete="off">
+          <div class="form-text"><strong>Vornamen</strong> mit Komma getrennt, wenn nötig mit Anfangsbuchstabe des Nachnamens.</div>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg w-100" name="selection" value="{{ selection_id }}">Speichern</button>
+    </form>
+  </div>
 </div>
-
 {% endblock content %}

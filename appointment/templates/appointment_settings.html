@@ -1,72 +1,17 @@
-{% extends 'edutools_base.html' %}
+{% extends 'appointment_admin_base.html' %}
+{% block title %}Einstellungen{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-<style>
-  .print-only {
-  display: none !important;
-  }
-
-  @media print {
-    body {
-      background-image: none;
-    }
-    body > * {
-      display: none !important;
-    }
-    .printable,
-    .print-only {
-      display: block !important;
-    }
-    /* Hide all buttons when printing */
-    button,
-    .ms-auto {
-      display: none !important;
-    }   
-  }
-</style>
-
-<div class="container">
-  <div class="card">
-    <div class="card-body">
-      <ul class="nav justify-content-center nav-underline">
-        <li class="nav-item">
-          <a class="nav-link" aria-current="page" href="{% url 'appointment' %}">Terminbuchung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'create_appointment' %}">Terminerstellung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_admin' %}">Terminverwaltung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_email' %}">E-Mail</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link active" href="{% url 'appointment_settings' %}">Einstellungen</a>
-        </li>
-      </ul>
-    </div>
+<div class="ec-head"><div class="ec-head-text">
+  <h1>Einstellungen</h1>
+  <p>Hier können grundlegende Einstellungen für die Terminbuchung vorgenommen werden.</p>
+</div></div>
+<form method="post" class="card ec-form">
+  <div class="card-body">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Speichern</button>
   </div>
-</div>
-
-<div class="container mt-3">
-  <form method="post">
-    <div class="card">
-      <div class="card-body">
-        {% for message in messages %}
-        <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}">
-           {{ message }}
-        </div>
-        {% endfor %}
-        <div class="alert alert-info">
-          Hier können grundlegende Einstellungen für die Terminbuchung vorgenommen werden.
-
-        </div>
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn btn-primary">Speichern</button>
-      </div>
-    </div>
-  </form>
-</div>
-
+</form>
 {% endblock content %}

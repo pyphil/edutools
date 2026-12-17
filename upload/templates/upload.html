@@ -1,17 +1,16 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>UPLOAD</title>
-    {% include 'includes/vendor_assets.html' %}
-  </head>
-  <body>
-    <h1>UPLOAD</h1>
-    <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        {{ form.as_p }}
+{% extends 'edutools_shell.html' %}
+{% block title %}Upload{% endblock title %}
+{% block home_link %}{% endblock home_link %}
+{% block app_icon %}bi-cloud-upload{% endblock app_icon %}
+{% block app_name %}Upload{% endblock app_name %}
+{% block user_menu %}{% endblock user_menu %}
+{% block main_class %}ec-main ec-main-sm container{% endblock main_class %}
 
-    </form>
-  </body>
-</html>
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card ec-form">
+  <div class="card-body">
+    {% csrf_token %}
+    {{ form.as_p }}
+  </div>
+</form>
+{% endblock content %}

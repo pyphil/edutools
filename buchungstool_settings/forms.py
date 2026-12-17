@@ -110,7 +110,7 @@ class CategoryForm(ModelForm):
         fields = ('name', 'color', 'column_break', 'position')
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control'}),
-            'color': forms.TextInput(attrs={'type': 'color'}),
+            'color': forms.TextInput(attrs={'type': 'color', 'class': 'form-control form-control-color'}),
             'column_break': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             'position': forms.HiddenInput(),
         }

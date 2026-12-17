@@ -1,59 +1,100 @@
 {% extends 'qrcode_base.html' %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-<style>
-  td {
-    vertical-align: middle;
-  }
-</style>
+<div class="ec-head"><div class="ec-head-text">
+  <h1>QR-Code-Generator</h1>
+  <p>Hier kannst du QR-Codes für beliebige URLs generieren. Die generierten Codes sind nur für dich sichtbar und können jederzeit gelöscht werden.</p>
+</div></div>
 
-<div class="card shadow mb-3">
-  <div class="card-header">
-    <h2 class="card-title mb-0"><i class="bi bi-qr-code"></i> QR-Code Generator</h2>
-  </div>
-  <div class="card-body">
-    <p class="card-text">Hier kannst du QR-Codes für beliebige URLs generieren. Die generierten Codes sind nur für dich sichtbar und können jederzeit gelöscht werden.</p>
-    <form method="post">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <button name="generate" value="generate" class="btn btn-primary"><i class="bi bi-qr-code"></i> Generieren</button>
-    </form>
-  </div>
-</div>
-
-<div class="card shadow mb-3">
-  <div class="card-header">
-    <h2 class="card-title mb-0"><i class="bi bi-list-ul"></i> Generierte QR-Codes</h2>
-  </div>
-  <div class="card-body">
 {% if alert %}
-  <div class="alert alert-danger mt-3">Die URL ist ungültig!</div>
+  <div class="alert alert-danger">Die URL ist ungültig!</div>
 {% endif %}
 
-<form method="post">
-  {% csrf_token %}
-  <table class="table table-striped table-hover">
-    <thead class="table-light">
-      <th>Code</th>
-      <th>URL</th>
-      <th>Aktion</th>
-
-    </thead>
-    <tbody>
-      {% for code in codes %}
-      <tr>
-        <td><a href="/qrcode_generator/{{ code.image }}"><img src="/qrcode_generator/{{ code.image }}" style="width: 50px;"></a></td>
-        <td><a href="{{ code.url }}">{{ code.url }}</a></td>
-        <td>
-          <a href="/qrcode_generator/{{ code.image }}?attach=True" class="btn btn-success btn-sm me-4"><i class="bi bi-download"></i></a>
-          <button name="delete" value="{{ code.id }}" class="btn btn-danger btn-sm"><i class="bi bi-trash3-fill"></i></button>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  {% if not codes %}
-    <small><i>Deine generierten QR-Codes erscheinen hier und sind nur für dich in deinem Konto sichtbar. Bisher hast du noch keine Codes generiert.</i></small>
-  {% endif %}
+<form method="post" class="card mb-4 ec-form">
+  <div class="card-body">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="ec-form-actions"><button name="generate" value="generate" class="btn btn-primary"><i class="bi bi-qr-code"></i> Generieren</button></div>
+  </div>
 </form>
 
+<h2 class="ec-section-title">Generierte QR-Codes</h2>
+{% if codes %}
+  <div class="card ec-qr-list">
+    {% for code in codes %}
+      <div class="ec-qr-item">
+        <a class="ec-qr-thumb" href="/qrcode_generator/{{ code.image }}" title="Groß anzeigen"><img src="/qrcode_generator/{{ code.image }}" alt="QR-Code" loading="lazy"></a>
+        <span class="ec-row-actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-qr-copy="/qrcode_generator/{{ code.image }}" title="Bild in die Zwischenablage kopieren" hidden><i class="bi bi-copy"></i> Kopieren</button>
+          <a href="/qrcode_generator/{{ code.image }}?attach=True" class="btn btn-secondary btn-sm" title="Herunterladen" aria-label="Herunterladen"><i class="bi bi-download"></i><span class="d-none d-sm-inline"> Herunterladen</span></a>
+          <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#qrDelete" data-qr-id="{{ code.id }}" data-qr-url="{{ code.url }}" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
+        </span>
+        <a class="ec-qr-url" href="{{ code.url }}">{{ code.url }}</a>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="visually-hidden" role="status" id="qrStatus"></div>
+
+  <div class="modal fade" id="qrDelete" tabindex="-1" aria-labelledby="qrDeleteLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form method="post" class="modal-content">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="qrDeleteLabel">QR-Code löschen?</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-1">Möchtest du diesen QR-Code wirklich löschen?</p>
+          <p class="mb-0 fw-semibold text-break" id="qrDeleteUrl"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+          <button type="submit" name="delete" value="" class="btn btn-danger" id="qrDeleteButton">Löschen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% else %}
+  <div class="ec-empty">Deine generierten QR-Codes erscheinen hier und sind nur für dich in deinem Konto sichtbar. Bisher hast du noch keine Codes generiert.</div>
+{% endif %}
 {% endblock content %}
+
+{% block extra_js %}
+{% if codes %}
+<script>
+  document.getElementById('qrDelete').addEventListener('show.bs.modal', function (event) {
+    document.getElementById('qrDeleteButton').value = event.relatedTarget.dataset.qrId;
+    document.getElementById('qrDeleteUrl').textContent = event.relatedTarget.dataset.qrUrl;
+  });
+
+  // Browsers only allow copying images on https (or localhost), otherwise the buttons stay hidden
+  if (window.isSecureContext && navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+    document.querySelectorAll('[data-qr-copy]').forEach(function (button) {
+      button.hidden = false;
+      button.addEventListener('click', function () {
+        // Safari needs the promise inside the ClipboardItem, not an awaited result
+        var image = fetch(button.dataset.qrCopy).then(function (response) {
+          if (!response.ok) { throw new Error('Bild nicht gefunden'); }
+          return response.blob();
+        });
+        var title = 'Bild in die Zwischenablage kopieren';
+        var show = function (icon, text) {
+          button.firstElementChild.className = 'bi ' + icon;
+          document.getElementById('qrStatus').textContent = text;
+          button.title = text;
+          setTimeout(function () {
+            button.firstElementChild.className = 'bi bi-copy';
+            button.title = title;
+          }, 2000);
+        };
+        navigator.clipboard.write([new ClipboardItem({'image/png': image})]).then(
+          function () { show('bi-check-lg text-success', 'QR-Code kopiert'); },
+          function () { show('bi-x-lg text-danger', 'Kopieren nicht möglich'); }
+        );
+      });
+    });
+  }
+</script>
+{% endif %}
+{% endblock extra_js %}

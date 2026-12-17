@@ -1,60 +1,23 @@
-{% load static %}<!DOCTYPE html>
-<html lang="de">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>{% block title %}eduCards{% endblock title %} · {{ institution_name|default:"eduTools" }}</title>
-    <link rel="icon" href="{% static 'images/favicon.png' %}">
-    {% include 'includes/vendor_assets.html' %}
-    <link rel="stylesheet" href="{% static 'eduCards/educards.css' %}">
-    {% block extra_head %}{% endblock extra_head %}
-  </head>
+{% extends 'edutools_shell.html' %}
+{% block title %}eduCards{% endblock title %}
+{% block app_head %}<meta name="csrf-token" content="{{ csrf_token }}">{% endblock app_head %}
+{% block app_url %}{% url 'eduCards:cards_page_list' %}{% endblock app_url %}
+{% block app_icon %}bi-stickies-fill{% endblock app_icon %}
+{% block app_name %}eduCards{% endblock app_name %}
 
-  <body class="ec-body {% block body_class %}ec-app{% endblock body_class %}" {% block body_attrs %}{% endblock body_attrs %}>
-    <header class="ec-topbar">
-      <a class="ec-brand" href="{% url 'eduCards:cards_page_list' %}">
-        {% if institution_logo %}
-          <img src="/{{ institution_logo }}" alt="">
-        {% else %}
-          <span class="ec-brand-mark"><i class="bi bi-stickies-fill"></i></span>
-        {% endif %}
-        <span>eduCards</span>
-      </a>
-      <span class="ec-user ec-hide-xs d-none d-md-inline">{{ institution_name }}</span>
-      <span class="ec-spacer"></span>
-      <a class="btn btn-sm btn-light ec-hide-xs" href="/" title="Zur eduTools-Startseite"><i class="bi bi-grid-3x3-gap"></i><span class="d-none d-lg-inline ms-1">eduTools</span></a>
-      <a class="btn btn-sm btn-light" href="{% url 'eduCards:cards_page_list' %}"><i class="bi bi-collection"></i><span class="d-none d-sm-inline ms-1">Boards</span></a>
-      {% if user_is_teacher %}
-        <a class="btn btn-sm btn-ec" href="{% url 'eduCards:create_cards_page' %}"><i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline ms-1">Neues Board</span></a>
-      {% endif %}
-      {% if user.is_authenticated %}
-        <div class="dropdown">
-          <button class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-person-circle"></i><span class="d-none d-md-inline ms-1">{{ user.get_full_name|default:user.username }}</span>
-          </button>
-          <ul class="dropdown-menu dropdown-menu-end">
-            {% if user.is_staff %}
-              <li><a class="dropdown-item" href="/admin/eduCards/"><i class="bi bi-gear"></i> Verwaltung (Admin)</a></li>
-              <li><hr class="dropdown-divider"></li>
-            {% endif %}
-            <li>
-              <form method="post" action="{% url 'logout' %}">
-                {% csrf_token %}
-                <button class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Abmelden</button>
-              </form>
-            </li>
-          </ul>
-        </div>
-      {% else %}
-        <a class="btn btn-sm btn-light" href="/accounts/login/?next={{ request.get_full_path|urlencode }}"><i class="bi bi-person-circle"></i><span class="d-none d-sm-inline ms-1">Anmelden</span></a>
-      {% endif %}
-    </header>
+{% block app_actions %}
+  <a class="btn btn-sm btn-light" href="{% url 'eduCards:cards_page_list' %}" title="Alle Boards"><i class="bi bi-collection"></i><span class="d-none d-sm-inline ms-1">Boards</span></a>
+  {% if user_is_teacher %}
+    <a class="btn btn-sm btn-ec" href="{% url 'eduCards:create_cards_page' %}" title="Neues Board"><i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline ms-1">Neues Board</span></a>
+  {% endif %}
+{% endblock app_actions %}
+{% block user_menu %}{% include 'includes/user_menu.html' with app_admin_url='/admin/eduCards/' app_admin_label='eduCards-Verwaltung' %}{% endblock user_menu %}
 
-    <main>
-      {% block content %}{% endblock content %}
-    </main>
+{# Die Seiten bringen ihre eigenen Container mit, Meldungen erscheinen als Toasts. #}
+{% block main_class %}{% endblock main_class %}
+{% block messages %}{% endblock messages %}
 
+{% block body_end %}
     <div class="ec-toasts" aria-live="polite" aria-atomic="true">
       {% for message in messages %}
         <div class="toast align-items-center text-bg-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% elif message.tags == 'info' %}primary{% else %}success{% endif %}" role="status" data-bs-delay="5000">
@@ -69,6 +32,4 @@
     <script>
       document.querySelectorAll('.ec-toasts .toast').forEach(function (el) { new bootstrap.Toast(el).show(); });
     </script>
-    {% block extra_js %}{% endblock extra_js %}
-  </body>
-</html>
+{% endblock body_end %}

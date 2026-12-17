@@ -1,12 +1,12 @@
-{% extends 'buchungstool_base.html' %}
-{% block content %}
+{% extends 'buchungstool_settings_base.html' %}
 
-<h3>Einstellungen</h3>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button class="btn btn-primary">Speichern</button>
+{% block settings_content %}
+<div class="ec-head"><div class="ec-head-text"><h1>Einstellungen</h1></div></div>
+<form method="post" class="card ec-form">
+  <div class="card-body">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">Speichern</button>
+  </div>
 </form>
-
-
-{% endblock content %}
+{% endblock settings_content %}

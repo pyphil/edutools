@@ -1,106 +1,75 @@
-{% extends 'edutools_base.html' %}
-{% load static %}
-{% block content %}
-<div class="container py-4">
-      <div class="text-end"><a href="{% url 'activity' %}" class="btn btn-primary">zurück</a></div>
-  <h2>Verwaltung der Blöcke und Angebote</h2>
-  <h3 class="mb-2">Titel</h3>
-  <form method="post" class="mb-4">
-    {% csrf_token %}
-    <div class="row">
-      <div class="col">
-        {{ title_form.title }}
-      </div>
-      <div class="col-2 d-flex gap-2">
-        <button type="submit" name="save_title" class="btn btn-primary w-100">
-          <i class="bi bi-floppy"></i> Speichern
-        </button>
-      </div>
-    </div>
-  </form>
-  <h3 class="mb-2">Blöcke</h3>
-  <form method="post" class="mb-4">
-    {% csrf_token %}
-    <div class="row">
-      <div class="col">
-        {{ block_form.name }}
-      </div>
-      <div class="col-auto px-0" style="width: 80px;">
-        {{ block_form.order }}
-      </div>
-      <div class="col-2 d-flex gap-2">
-        <button type="submit" name="add_block" class="btn btn-primary w-100">
-          <i class="bi bi-plus-circle"></i> Block hinzufügen
-        </button>
-      </div>
-    </div>
-  </form>
-  <ul id="block-list" class="list-group mb-5">
-    {% for block in blocks %}
-    <li id="block-{{ block.id }}" data-id="{{ block.id }}" class="list-group-item">
-      <form method="post" class="row g-2 align-items-center">
-        {% csrf_token %}
-        <input type="hidden" name="block_id" value="{{ block.id }}">
-        <div class="col">
-          <input type="text" name="name" value="{{ block.name }}" class="form-control">
-        </div>
-        <div class="col-auto" style="width: 80px;">
-          <input type="number" name="order" value="{{ block.order }}" class="form-control">
-        </div>
-        <div class="col-auto d-flex gap-1">
-          <button type="submit" name="save_block" class="btn btn-success" title="Speichern">
-            <i class="bi bi-floppy"></i>
-          </button>
-          <button type="submit" name="delete_block" class="btn btn-danger" onclick="return confirm('Delete block?');" title="Delete">
-            <i class="bi bi-trash"></i>
-          </button>
-        </div>
-      </form>
-    </li>
-    {% endfor %}
-  </ul>
+{% extends 'activity_base.html' %}
+{% block title %}Blöcke und Angebote verwalten{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
 
-  <h3 class="mb-2">Angebote</h3>
-  <form method="post" class="mb-4">
-    {% csrf_token %}
-    <div class="row">
-      <div class="col">
-        {{ activity_form.name }}
-      </div>
-      <div class="col-auto px-0" style="width: 80px;">
-        {{ activity_form.order }}
-      </div>
-      <div class="col-2 d-flex gap-2">
-        <button type="submit" name="add_activity" class="btn btn-primary w-100">
-          <i class="bi bi-plus-circle"></i> Angebot hinzufügen
-        </button>
-      </div>
-    </div>
-  </form>
-  <ul id="activity-list" class="list-group">
-    {% for activity in activities %}
-    <li id="activity-{{ activity.id }}" data-id="{{ activity.id }}" class="list-group-item">
-      <form method="post" class="row g-2 align-items-center">
-        {% csrf_token %}
-        <input type="hidden" name="activity_id" value="{{ activity.id }}">
-        <div class="col">
-          <input type="text" name="name" value="{{ activity.name }}" class="form-control">
-        </div>
-        <div class="col-auto" style="width: 80px;">
-          <input type="number" name="order" value="{{ activity.order }}" class="form-control">
-        </div>
-        <div class="col-auto d-flex gap-1">
-          <button type="submit" name="save_activity" class="btn btn-success" title="Speichern">
-            <i class="bi bi-floppy"></i>
-          </button>
-          <button type="submit" name="delete_activity" class="btn btn-danger" onclick="return confirm('Angebot löschen?');" title="Delete">
-            <i class="bi bi-trash"></i>
-          </button>
-        </div>
-      </form>
-    </li>
-    {% endfor %}
-  </ul>
+{% block content %}
+<a class="ec-back" href="{% url 'activity' %}"><i class="bi bi-arrow-left"></i> Buchung</a>
+<div class="ec-head"><div class="ec-head-text"><h1>Verwaltung der Blöcke und Angebote</h1></div></div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h2><label for="{{ title_form.title.id_for_label }}">Titel</label></h2>
+    <form method="post" class="ec-order-row is-single">
+      {% csrf_token %}
+      {{ title_form.title }}
+      <button type="submit" name="save_title" class="btn btn-primary"><i class="bi bi-floppy"></i> Speichern</button>
+    </form>
+  </div>
 </div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h2>Blöcke</h2>
+    <form method="post" class="ec-order-row mb-3">
+      {% csrf_token %}
+      {{ block_form.name }}
+      {{ block_form.order }}
+      <button type="submit" name="add_block" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Hinzufügen</button>
+    </form>
+    <ul id="block-list" class="list-group list-group-flush">
+      {% for item in blocks %}
+        <li id="block-{{ item.id }}" data-id="{{ item.id }}" class="list-group-item px-0">
+          <form method="post" class="ec-order-row">
+            {% csrf_token %}
+            <input type="hidden" name="block_id" value="{{ item.id }}">
+            <input type="text" name="name" value="{{ item.name }}" class="form-control" aria-label="Name">
+            <input type="number" name="order" value="{{ item.order }}" class="form-control" aria-label="Reihenfolge">
+            <span class="ec-row-actions">
+              <button type="submit" name="save_block" class="btn btn-secondary" title="Speichern" aria-label="Speichern"><i class="bi bi-floppy"></i></button>
+              <button type="submit" name="delete_block" class="btn btn-outline-danger" onclick="return confirm('Block löschen?');" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
+            </span>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
 </div>
-{% endblock %}
+
+<div class="card">
+  <div class="card-body">
+    <h2>Angebote</h2>
+    <form method="post" class="ec-order-row mb-3">
+      {% csrf_token %}
+      {{ activity_form.name }}
+      {{ activity_form.order }}
+      <button type="submit" name="add_activity" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Hinzufügen</button>
+    </form>
+    <ul id="activity-list" class="list-group list-group-flush">
+      {% for item in activities %}
+        <li id="activity-{{ item.id }}" data-id="{{ item.id }}" class="list-group-item px-0">
+          <form method="post" class="ec-order-row">
+            {% csrf_token %}
+            <input type="hidden" name="activity_id" value="{{ item.id }}">
+            <input type="text" name="name" value="{{ item.name }}" class="form-control" aria-label="Name">
+            <input type="number" name="order" value="{{ item.order }}" class="form-control" aria-label="Reihenfolge">
+            <span class="ec-row-actions">
+              <button type="submit" name="save_activity" class="btn btn-secondary" title="Speichern" aria-label="Speichern"><i class="bi bi-floppy"></i></button>
+              <button type="submit" name="delete_activity" class="btn btn-outline-danger" onclick="return confirm('Angebot löschen?');" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
+            </span>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock content %}

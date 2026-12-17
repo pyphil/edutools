@@ -1,0 +1,26 @@
+{% extends 'edutools_shell.html' %}
+{# Die Seiten laufen auch auf Bildschirmen in der Schule: Kopfzeile nur für angemeldete Benutzer, keine Fußzeile. #}
+{% block title %}Digitales Schwarzes Brett{% endblock title %}
+{% block app_icon %}bi-easel2-fill{% endblock app_icon %}
+{% block app_name %}Schwarzes Brett{% endblock app_name %}
+{% block app_url %}{% if key %}{% url 'dsb1' key %}{% else %}{% url 'dsb' %}{% endif %}{% endblock app_url %}
+{% block app_actions %}
+  {% if user.is_staff %}
+    <a href="{% url 'dsb_admin' %}" class="btn btn-sm btn-light" title="DSB Einstellungen" aria-label="DSB Einstellungen"><i class="bi bi-gear-fill"></i><span class="d-none d-sm-inline ms-1">Einstellungen</span></a>
+  {% endif %}
+{% endblock app_actions %}
+{% block topbar %}{% if user.is_authenticated %}{{ block.super }}{% endif %}{% endblock topbar %}
+{% block main_class %}ec-dsb{% endblock main_class %}
+{% block footer %}{% endblock footer %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var clock = document.getElementById('clock');
+    if (!clock) { return; }
+    function updateClock() { clock.textContent = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+    updateClock();
+    setInterval(updateClock, 1000);
+  })();
+</script>
+{% endblock extra_js %}

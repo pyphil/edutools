@@ -344,6 +344,18 @@ def eintrag(request, accordion=None, room=None, id=None):
         device_count = int(room_obj.device_count)
     else:
         device_count = None
+    # rows of the digital user list: one per device with its pencil and user fields
+    device_rows = []
+    if userlist and device_count:
+        for number in (f'{i:02d}' for i in range(1, min(device_count, 30) + 1)):
+            device_rows.append({
+                'number': number,
+                'pen': userlist[f'pen_{number}'],
+                'ipad': userlist[f'iPad_{number}'],
+            })
+    # two columns, sorted downwards: first half left, second half right
+    half = (len(device_rows) + 1) // 2
+    device_columns = [column for column in (device_rows[:half], device_rows[half:]) if column]
     try:
         errors = errors
     except Exception:
@@ -361,7 +373,7 @@ def eintrag(request, accordion=None, room=None, id=None):
             'std': std,
             'krzl': krzl,
             'date_series': date_series,
-            'userlist': userlist,
+            'device_columns': device_columns,
             'state': state,
             'accordion': accordion,
             'warning_empty': warning,

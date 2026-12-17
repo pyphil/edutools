@@ -1,0 +1,13 @@
+{% extends 'buchungstool_base.html' %}
+{% block title %}Einstellungen Buchungstool{% endblock title %}
+
+{% block content %}
+<nav class="ec-tabs" aria-label="Einstellungen">
+  <a class="ec-navlink {% if request.resolver_match.url_name == 'settings' %}active{% endif %}" href="{% url 'settings' %}">Allgemein</a>
+  <a class="ec-navlink {% if request.resolver_match.url_name == 'category_setup' %}active{% endif %}" href="{% url 'category_setup' %}">Kategorien Frontseite</a>
+  <a class="ec-navlink {% if request.resolver_match.url_name == 'room_setup' %}active{% endif %}" href="{% url 'room_setup' %}">Räume/Standorte</a>
+  <a class="ec-navlink {% if request.resolver_match.url_name == 'device_setup' %}active{% endif %}" href="{% url 'device_setup' %}">Gerätearten</a>
+  <a class="ec-navlink {% if request.resolver_match.url_name == 'settings_frontpage_alert' %}active{% endif %}" href="{% url 'settings_frontpage_alert' %}">Hinweis Frontseite</a>
+</nav>
+{% block settings_content %}{% endblock settings_content %}
+{% endblock content %}

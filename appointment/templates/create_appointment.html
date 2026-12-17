@@ -1,89 +1,47 @@
-{% extends 'edutools_base.html' %}
+{% extends 'appointment_admin_base.html' %}
+{% block title %}Terminerstellung{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-
-<div class="container">
-  <div class="card">
-    <div class="card-body">
-      <ul class="nav justify-content-center nav-underline">
-        <li class="nav-item">
-          <a class="nav-link" aria-current="page" href="{% url 'appointment' %}">Terminbuchung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link active" href="{% url 'create_appointment' %}">Terminerstellung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_admin' %}">Terminverwaltung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_email' %}">E-Mail</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_settings' %}">Einstellungen</a>
-        </li>
-      </ul>
-    </div>
-  </div>
-</div>
-
-  <div class="container mt-5">
-    <div class="card">
-      <div class="card-body">
-        <h4>Termine anlegen</h4>
-        <form method="post">
-          {% csrf_token %}
-          {% if form.errors %}
-            <div class="alert alert-danger">
-              Die Termine wurden nicht angelegt. Bitte prüfen Sie die Eingaben:
-              <ul class="mb-0">
-                {% for field in form %}{% for error in field.errors %}<li>{{ field.name }}: {{ error }}</li>{% endfor %}{% endfor %}
-              </ul>
-            </div>
-          {% endif %}
-          <div class="row mb-3">
-            <label for="date" class="col-sm-3 col-form-label">Datum:</label>
-            <div class="col-sm-auto">
-              <input type="date" class="form-control" id="date" name="date" required>
-            </div>
-          </div>  
-        
-          <div class="row mb-3">
-            <label for="start_time" class="col-sm-3 col-form-label">Startzeit:</label>
-            <div class="col-sm-auto">
-              <input type="time" class="form-control" id="start_time" name="start_time" required>
-            </div>
-          </div>
-        
-          <div class="row mb-3">
-            <label for="interval" class="col-sm-3 col-form-label">Länge eines Termins in Minuten:</label>
-            <div class="col-sm-1">
-              <input type="number" class="form-control" id="interval" name="interval" min="1" max="480" required>
-            </div>
-          </div>
-        
-          <div class="row mb-3">
-            <label for="number" class="col-sm-3 col-form-label">Anzahl der zu generierenden Termine:</label>
-            <div class="col-sm-1">
-              <input type="number" class="form-control" id="number" name="number" min="1" max="200" required>
-            </div>
-          </div>
-
-          <div class="row mb-3">
-            <label for="slots" class="col-sm-3 col-form-label">Anzahl der zu generierenden Slots:</label>
-            <div class="col-sm-1">
-              <input type="number" class="form-control" id="slots" name="slots" min="1" max="50" required>
-            </div>
-          </div>
-
-          <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" id="visible" name="visible" checked>
-            <label class="form-check-label" for="visible">
-              Termine sind sichtbar
-            </label>
-          </div>
-
-          <button class="btn btn-primary">Termine anlegen</button>
-        </form>
+<div class="ec-head"><div class="ec-head-text"><h1>Termine anlegen</h1></div></div>
+<form method="post" class="card">
+  <div class="card-body">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="alert alert-danger">
+        Die Termine wurden nicht angelegt. Bitte prüfen Sie die Eingaben:
+        <ul class="mb-0">
+          {% for field in form %}{% for error in field.errors %}<li>{{ field.name }}: {{ error }}</li>{% endfor %}{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+    <div class="row g-3 mb-3">
+      <div class="col-sm-6">
+        <label for="date" class="form-label">Datum</label>
+        <input type="date" class="form-control" id="date" name="date" required>
+      </div>
+      <div class="col-sm-6">
+        <label for="start_time" class="form-label">Startzeit</label>
+        <input type="time" class="form-control" id="start_time" name="start_time" required>
+      </div>
+      <div class="col-sm-6">
+        <label for="interval" class="form-label">Länge eines Termins in Minuten</label>
+        <input type="number" class="form-control" id="interval" name="interval" min="1" max="480" required>
+      </div>
+      <div class="col-sm-6">
+        <label for="number" class="form-label">Anzahl der zu generierenden Termine</label>
+        <input type="number" class="form-control" id="number" name="number" min="1" max="200" required>
+      </div>
+      <div class="col-sm-6">
+        <label for="slots" class="form-label">Anzahl der zu generierenden Slots</label>
+        <input type="number" class="form-control" id="slots" name="slots" min="1" max="50" required>
       </div>
     </div>
+    <div class="form-check form-switch mb-4">
+      <input class="form-check-input" type="checkbox" role="switch" id="visible" name="visible" checked>
+      <label class="form-check-label" for="visible">Termine sind sichtbar</label>
+    </div>
+    <div class="ec-form-actions"><button class="btn btn-primary">Termine anlegen</button></div>
   </div>
+</form>
 {% endblock content %}

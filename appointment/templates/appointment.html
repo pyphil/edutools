@@ -1,63 +1,37 @@
-{% extends 'edutools_base.html' %}
+{% extends 'appointment_base.html' %}
+{% block app_nav %}{% if is_admin %}{% include 'includes/appointment_nav.html' %}{% endif %}{% endblock app_nav %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-<style>
-  .alert p {
-  margin: 0;
-  padding: 0;
-}
-</style>
-{% if is_admin %}
-<div class="container">
-  <div class="card">
-    <div class="card-body">
-      <ul class="nav justify-content-center nav-underline">
-        <li class="nav-item">
-          <a class="nav-link active" aria-current="page" href="{% url 'appointment' %}">Terminbuchung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'create_appointment' %}">Terminerstellung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_admin' %}">Terminverwaltung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_email' %}">E-Mail</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_settings' %}">Einstellungen</a>
-        </li>
-      </ul>
-    </div>
-  </div>
-</div>
+<div class="ec-head"><div class="ec-head-text"><h1>{{ settings.title|default:"Terminbuchung" }}</h1></div></div>
+{% if settings.description %}
+  <div class="card mb-4"><div class="card-body pb-1">{{ settings.description|linebreaks }}</div></div>
 {% endif %}
 
-  <div class="container mt-5">
-    <h4>{{ settings.title }}</h4>
-    <div class="alert alert-light">
-      {{ settings.description|linebreaks }}
-    </div>
-    {% for date in appointment_items %}
-    <div class="accordion" id="appointment_{{ forloop.counter }}">
-      <div class="accordion-item">
-        <h2 class="accordion-header">
-          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_{{ forloop.counter }}" aria-expanded="true" aria-controls="collapse_{{ forloop.counter }}">
-            {{ date.0|date:"D, d. M. Y" }}
-          </button>
-        </h2>
-        <div id="collapse_{{ forloop.counter }}" class="accordion-collapse collapse" data-bs-parent="#appointment_{{ forloop.counter }}">
-          <div class="accordion-body">
-            {% if not date.1 %}
-            - Für diesen Tag sind keine Termine mehr verfügbar -
-            {% endif %}
+{% for date in appointment_items %}
+  <div class="accordion mb-3" id="appointment_{{ forloop.counter }}">
+    <div class="accordion-item">
+      <h2 class="accordion-header">
+        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_{{ forloop.counter }}" aria-expanded="false" aria-controls="collapse_{{ forloop.counter }}">
+          <i class="bi bi-calendar3 me-2"></i>{{ date.0|date:"D, d. M. Y" }}
+        </button>
+      </h2>
+      <div id="collapse_{{ forloop.counter }}" class="accordion-collapse collapse" data-bs-parent="#appointment_{{ forloop.counter }}">
+        <div class="accordion-body">
+          {% if date.1 %}
+            <div class="ec-times">
               {% for item in date.1 %}
-              <a href="{% url 'book_appointment' item.id %}" class="btn btn-primary mb-2" type="button" style="width: 100px;">{{ item.time }}</a>
+                <a href="{% url 'book_appointment' item.id %}" class="btn btn-outline-primary">{{ item.time }}</a>
               {% endfor %}
-          </div>
+            </div>
+          {% else %}
+            <span class="text-secondary">- Für diesen Tag sind keine Termine mehr verfügbar -</span>
+          {% endif %}
         </div>
       </div>
     </div>
-    <br>
-    {% endfor %}
   </div>
+{% empty %}
+  <div class="ec-empty">Zurzeit sind keine Termine verfügbar.</div>
+{% endfor %}
 {% endblock content %}

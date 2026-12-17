@@ -1,55 +1,58 @@
-{% extends 'edutools_base.html' %}  
+{% extends 'edutools_base.html' %}
+{% block title %}Registrieren{% endblock title %}
+{% block main_class %}ec-main ec-main-sm container{% endblock main_class %}
+
 {% block content %}
-
-<form method="post">
-  {% csrf_token %}
-  <div class="row justify-content-center">
-    <div class="card shadow" style="width: 800px;">
-      <div class="card-body">
-        <h4 class="mb-4">Registrieren</h4>
-        {% if link_error %} 
-          <div class="alert alert-danger">
-            Dieser Link ist kein gültiger Registrierungslink oder er ist abgelaufen.
-            Bitte fordere über die <a href="{% url 'email_check' %}">Registrierung</a> einen neuen Link an.
-          </div>
-        {% else %}
-          <form method="POST">
-            {% if form.errors %} 
-              <div class="alert alert-danger">
-                {% for field in form %} 
-                  {% for error in field.errors %}
-                    <strong>{{ error|escape }}</strong><br>
-                  {% endfor %} 
-                {% endfor %} 
-              </div>
-            {% endif %}
-
-            <p>E-Mail: 
-              <input type="email" name="email" class="form-control" required="" id="id_email" value="{{ user_email }}" readonly>
-            </p>
-            <p>Benutzername (frei wählbar, z.B. vorname.nachname, Kürzel oder E-Mail): {{ form.username }}</p>
-            {% if email_error == "not_allowed" %}
-              <div class="alert alert-danger">
-                <strong>Diese E-Mail-Adresse ist keine gültige Dienstmailadresse.</strong>
-              </div>
-            {% endif %}
-            {% if email_error == "already_used" %}
-              <div class="alert alert-danger">
-                <strong>
-                  Diese Dienstmailadresse wurde bereits für ein Konto genutzt. Nutze die Funktion<br>
-                  <i><a href="{% url 'password_reset' %}">Passwort oder Benutzernamen vergessen?</a></i>
-                </strong>
-              </div>
-            {% endif %}
-            <p>Passwort (mind. 8 Zeichen): {{ form.password1 }}</p>
-            <p>Wiederholung Passwort: {{ form.password2 }}</p>
-            <button type="submit" class="btn btn-primary mt-2">Registrieren</button>
-            <a href="{% url 'codes' %}" class="btn btn-secondary mt-2">Abbrechen</a>
-          </form>
-          {% endif %}
+<div class="card">
+  <div class="card-body p-4">
+    <h1 class="h4 fw-bold mb-3">Registrieren</h1>
+    {% if link_error %}
+      <div class="alert alert-danger mb-0">
+        Dieser Link ist kein gültiger Registrierungslink oder er ist abgelaufen.
+        Bitte fordere über die <a href="{% url 'email_check' %}">Registrierung</a> einen neuen Link an.
       </div>
-    </div>
+    {% else %}
+      <form method="post">
+        {% csrf_token %}
+        {% if form.errors %}
+          <div class="alert alert-danger">
+            {% for field in form %}{% for error in field.errors %}<strong>{{ error|escape }}</strong><br>{% endfor %}{% endfor %}
+          </div>
+        {% endif %}
+        <div class="mb-3">
+          <label class="form-label" for="id_email">E-Mail</label>
+          <input type="email" name="email" class="form-control" required id="id_email" value="{{ user_email }}" readonly>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="id_username">Benutzername</label>
+          {{ form.username }}
+          <div class="form-text">Frei wählbar, z.B. vorname.nachname, Kürzel oder E-Mail</div>
+        </div>
+        {% if email_error == "not_allowed" %}
+          <div class="alert alert-danger">
+            <strong>Diese E-Mail-Adresse ist keine gültige Dienstmailadresse.</strong>
+          </div>
+        {% endif %}
+        {% if email_error == "already_used" %}
+          <div class="alert alert-danger">
+            <strong>Diese Dienstmailadresse wurde bereits für ein Konto genutzt. Nutze die Funktion
+            <a href="{% url 'password_reset' %}">Passwort oder Benutzernamen vergessen?</a></strong>
+          </div>
+        {% endif %}
+        <div class="mb-3">
+          <label class="form-label" for="id_password1">Passwort (mind. 8 Zeichen)</label>
+          {{ form.password1 }}
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="id_password2">Wiederholung Passwort</label>
+          {{ form.password2 }}
+        </div>
+        <div class="ec-actions ec-form-actions">
+          <button type="submit" class="btn btn-primary">Registrieren</button>
+          <a href="{% url 'login' %}" class="btn btn-secondary">Abbrechen</a>
+        </div>
+      </form>
+    {% endif %}
   </div>
-</form>
-
+</div>
 {% endblock content %}

@@ -53,3 +53,42 @@ class GetQRImageTests(TestCase):
         self.client.force_login(self.owner)
         response = self.client.get(reverse('get_qr_image', args=['gone.png']))
         self.assertEqual(response.status_code, 404)
+
+    def delete(self, code, user):
+        self.client.force_login(user)
+        return self.client.post(reverse('generate_qr_code'), {'delete': code.id})
+
+    def image_exists(self):
+        return os.path.exists(os.path.join(self.media_root, 'qr_codes', 'code.png'))
+
+    def test_delete_removes_record_and_file(self):
+        code = QRCodeModel.objects.get()
+        self.assertRedirects(self.delete(code, self.owner), reverse('generate_qr_code'))
+        self.assertFalse(QRCodeModel.objects.exists())
+        self.assertFalse(self.image_exists())
+
+    def test_delete_record_without_file(self):
+        gone = QRCodeModel.objects.create(image='qr_codes/gone.png', url='https://example.com', user=self.owner)
+        self.assertRedirects(self.delete(gone, self.owner), reverse('generate_qr_code'))
+        self.assertFalse(QRCodeModel.objects.filter(id=gone.id).exists())
+        self.assertTrue(self.image_exists())
+
+    def test_delete_keeps_file_used_by_another_record(self):
+        double = QRCodeModel.objects.create(image='qr_codes/code.png', url='https://example.org', user=self.owner)
+        self.delete(double, self.owner)
+        self.assertEqual(QRCodeModel.objects.count(), 1)
+        self.assertTrue(self.image_exists())
+
+    def test_other_user_cannot_delete(self):
+        code = QRCodeModel.objects.get()
+        self.assertRedirects(self.delete(code, self.other), reverse('generate_qr_code'))
+        self.assertTrue(QRCodeModel.objects.filter(id=code.id).exists())
+        self.assertTrue(self.image_exists())
+
+    def test_page_asks_before_deleting(self):
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse('generate_qr_code'))
+        code = QRCodeModel.objects.get()
+        self.assertContains(response, f'data-bs-target="#qrDelete" data-qr-id="{code.id}"')
+        self.assertContains(response, 'name="delete"', count=1)  # only inside the dialog
+        self.assertContains(response, 'data-qr-copy="/qrcode_generator/qr_codes/code.png"')

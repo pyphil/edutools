@@ -27,10 +27,10 @@ class InventoryItemForm(ModelForm):
         widgets = {
             'author': forms.TextInput(attrs={'class': 'form-control'}),
             'title': forms.TextInput(attrs={'class': 'form-control'}),
-            'location': forms.Select(attrs={'class': 'form-select', 'style': 'width: 40%'}),
-            'category_shelfmark': forms.Select(attrs={'class': 'form-select', 'style': 'width: 40%'}),
+            'location': forms.Select(attrs={'class': 'form-select'}),
+            'category_shelfmark': forms.Select(attrs={'class': 'form-select'}),
             # 'status': forms.Select(attrs={'class': 'form-select', 'style': 'width: 40%'}),
-            'inventory_number': forms.TextInput(attrs={'class': 'form-control text-center', 'style': 'width: 100px'}),
+            'inventory_number': forms.TextInput(attrs={'class': 'form-control', 'style': 'max-width: 160px'}),
             'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': '3'}),
         }
 

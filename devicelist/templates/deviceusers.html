@@ -1,37 +1,31 @@
 {% extends 'buchungstool_base.html' %}
+{% block title %}Letzte Benutzer{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
+<a class="ec-back" href="javascript:history.back()"><i class="bi bi-arrow-left"></i> Zurück</a>
+<div class="ec-head"><div class="ec-head-text">
+  <h1>Geräteliste</h1>
+  <p>Die letzten 10 Benutzer von Gerät <strong>{{ dev }}</strong> seit dem <strong>{{ seit_datum }}</strong></p>
+</div></div>
 
-<div class="container">
-  <div class="card shadow bg-light">
-    <div class="card-body">
-      <h2 class="mb-3">Geräteliste</h2>
-      <h5 class="mb-3">Die letzten 10 Benutzer von Gerät <strong>{{ dev }}</strong> seit dem <strong>{{ seit_datum }}</strong>:</h5>
-      <div class="row mb-4">
-        <div class="col">
-          <table class="table table-striped">
-              <thead>
-                <tr>
-                  <th scope="col">Datum</th>
-                  <th scope="col">Stunde</th>
-                  <th scope="col">Krzl.</th>
-                  <th scope="col">{{ dev }}</th>
-                </tr>
-              </thead>
-              <tbody>
-              {% for i in devlist %}
-                <tr>
-                  <td>{{ i.datum }}</td>
-                  <td>{{ i.stunde }}</td>
-                  <td>{{ i.krzl }}</td>
-                  <td>{{ i.dev }}</td>
-                </tr>
-              {% endfor %}
-              </tbody>
-            </table>
-        </div>
-      </div>
-    </div>
-  </div>
+<div class="card ec-table-card">
+  <table class="table ec-stack">
+    <thead>
+      <tr><th>Datum</th><th>Stunde</th><th>Krzl.</th><th>{{ dev }}</th></tr>
+    </thead>
+    <tbody>
+      {% for i in devlist %}
+        <tr>
+          <td data-label="Datum">{{ i.datum }}</td>
+          <td data-label="Stunde">{{ i.stunde }}</td>
+          <td data-label="Krzl.">{{ i.krzl }}</td>
+          <td data-label="{{ dev }}">{{ i.dev|default:"–" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="text-center text-secondary py-4">Keine Einträge gefunden.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
-
 {% endblock content %}

@@ -1,0 +1,60 @@
+{% load static %}<!DOCTYPE html>
+<html lang="de">
+{# Gemeinsames Grundgerüst aller Apps: Kopfzeile, Navigation, Benutzermenü, Meldungen, Fußzeile. #}
+{# Jede App hat ein eigenes, kurzes Basis-Template, das die app_*-Blöcke füllt. Styles: static/css/edutools.css #}
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="format-detection" content="telephone=no">
+    <title>{% block title %}eduTools{% endblock title %} · {{ institution_name|default:"eduTools" }}</title>
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'images/edutools_gear.png' %}">
+    {% include 'includes/vendor_assets.html' %}
+    <link rel="stylesheet" href="{% static 'css/edutools.css' %}">
+    {% block app_head %}{% endblock app_head %}
+    {% block extra_head %}{% endblock extra_head %}
+  </head>
+
+  <body class="ec-body {% block body_class %}ec-app{% endblock body_class %}" {% block body_attrs %}{% endblock body_attrs %}>
+    {% block topbar %}
+    <header class="ec-topbar">
+      {% block home_link %}<a class="ec-home" href="{% url 'edutools_home' %}" title="Zur eduTools-Startseite" aria-label="Zur eduTools-Startseite"><i class="bi bi-grid-3x3-gap-fill"></i></a>{% endblock home_link %}
+      <a class="ec-brand" href="{% block app_url %}{% url 'edutools_home' %}{% endblock app_url %}">
+        {% block app_mark %}<span class="ec-brand-mark"><i class="bi {% block app_icon %}bi-tools{% endblock app_icon %}"></i></span>{% endblock app_mark %}
+        <span class="ec-brand-name">{% block app_name %}eduTools{% endblock app_name %}</span>
+      </a>
+      {% if institution_logo or institution_name %}
+        <span class="ec-institution d-none d-md-flex">
+          {% if institution_logo %}<img src="/{{ institution_logo }}" alt="">{% endif %}
+          <span>{{ institution_name }}</span>
+        </span>
+      {% endif %}
+      <span class="ec-spacer"></span>
+      {% block app_actions %}{% endblock app_actions %}
+      {% block user_menu %}{% include 'includes/user_menu.html' %}{% endblock user_menu %}
+    </header>
+    {% endblock topbar %}
+    {% block app_nav %}{% endblock app_nav %}
+
+    <main class="{% block main_class %}ec-main container{% endblock main_class %}">
+      {% block messages %}{% include 'includes/messages.html' %}{% endblock messages %}
+      {% block content %}{% endblock content %}
+    </main>
+
+    {% block footer %}{% include 'includes/footer.html' %}{% endblock footer %}
+    <script>
+      // Table rows with data-href open that page, links and buttons inside them keep working
+      document.addEventListener('click', function (event) {
+        var row = event.target.closest('tr[data-href]');
+        if (row && !event.target.closest('a, button, input, label')) { window.location.href = row.dataset.href; }
+      });
+      // Bring the active entry of a scrolled navigation into view on small screens
+      document.querySelectorAll('.ec-appnav-inner, .ec-tabs').forEach(function (bar) {
+        var active = bar.querySelector('.active');
+        if (active) { bar.scrollLeft = active.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2; }
+      });
+    </script>
+    {% block body_end %}{% endblock body_end %}
+    {% block extra_js %}{% endblock extra_js %}
+  </body>
+</html>

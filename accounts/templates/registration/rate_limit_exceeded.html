@@ -1,17 +1,14 @@
-{% extends 'edutools_base.html' %}  
-{% block content %}
-<div class="container mt-3 mb-5">
-    <div class="row justify-content-center">
-      <div class="col" style="max-width: 900px;">
-        <div class="card">
-            <div class="card-body">
-                <h2 style="color: red;">Zu viele Anfragen</h2>
-                <p>Leider hast du die zulässige Anzahl an Anfragen (z.B. Loginversuche oder angeforderte E-Mails) überschritten.</p>
-                <p>Bitte versuche es später noch einmal.</p>
-            </div>
-        </div>
-      </div>
-    </div>
-</div>
+{% extends 'edutools_base.html' %}
+{% block title %}Zu viele Anfragen{% endblock title %}
+{% block main_class %}ec-main ec-main-sm container{% endblock main_class %}
 
+{% block content %}
+<div class="card">
+  <div class="card-body p-4 text-center">
+    <div class="display-6 text-danger mb-2"><i class="bi bi-hourglass-split"></i></div>
+    <h1 class="h4 fw-bold">Zu viele Anfragen</h1>
+    <p class="text-secondary">Leider hast du die zulässige Anzahl an Anfragen (z.B. Loginversuche oder angeforderte E-Mails) überschritten.</p>
+    <p class="text-secondary mb-0">Bitte versuche es später noch einmal.</p>
+  </div>
+</div>
 {% endblock content %}
