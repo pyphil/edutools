@@ -1,39 +1,23 @@
 {% extends 'library_base.html' %}
+{% block title %}Buch hinzufügen{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-<style>
-  td {
-    vertical-align: middle;
-  }
-  .errorlist {
-    color: red;
-  }
-</style>
-
-<div class="card shadow bg-light mb-4">
+<a class="ec-back" href="javascript:history.back()"><i class="bi bi-arrow-left"></i> Zurück</a>
+<div class="ec-head"><div class="ec-head-text"><h1>Buch hinzufügen</h1></div></div>
+<form method="post" class="card ec-form">
   <div class="card-body">
-
-    <div class="row">
-      <div class="col">
-          <h2>Buch hinzufügen</h2>
-      </div>
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" name="lost" value="True" id="id_lost" {% if form.instance.status.name == "verschwunden" %}checked{% endif %}>
+      <label class="form-check-label" for="id_lost">verschwunden</label>
     </div>
-
-    <form method="post">
-      {% csrf_token %}
-          {{ form.as_p }}
-          <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" name="lost" value="True" id="flexCheckDefault"
-            {% if form.instance.status.name == "verschwunden" %} checked {% endif %}>
-            <label class="form-check-label" for="flexCheckDefault">
-              verschwunden
-            </label>
-          </div>
-            <p><small><i>Die Inventarnummer wird beim Speichern automatisch generiert. Sie kann aber auch hier gesetzt werden. Der neue Datensatz wird nach dem Speichern im Filter gezeigt.</i></small></p>
-
-          <button name="save" class="btn btn-primary">Speichern</button>
-          <a href="javascript:history.back()" class="btn btn-secondary">Abbrechen</a>
-    </form>
+    <p class="small text-secondary">Die Inventarnummer wird beim Speichern automatisch generiert. Sie kann aber auch hier gesetzt werden. Der neue Datensatz wird nach dem Speichern im Filter gezeigt.</p>
+    <div class="ec-actions ec-form-actions">
+      <button name="save" class="btn btn-primary">Speichern</button>
+      <a href="javascript:history.back()" class="btn btn-secondary">Abbrechen</a>
+    </div>
   </div>
-</div>
-
+</form>
 {% endblock content %}

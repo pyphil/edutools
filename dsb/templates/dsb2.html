@@ -1,168 +1,20 @@
+{% extends 'dsb_base.html' %}
+{% block title %}Vertretungsplan {{ dsb2_name }}{% endblock title %}
+{% block app_head %}{% include 'includes/dsb_refresh.html' %}{% endblock app_head %}
 
-<!DOCTYPE html>
-<html>
-<head>
-  {% include 'includes/vendor_assets.html' %}
-  <!-- Refresh der Seite alle 120 Sekunden. Um den Browser dazu zu zwingen nicht auf gecachte Inhalte
-    zurückzugreifen, muss zufälliger URL Parameter (?random=123...) übergeben werden. In diesem Fall der
-    Unix timestamp, der aus der Django view-Funktion übergeben wird. Der aktuelle Pfad wird durch "request.path"
-    eingesetzt.
-  -->
-  <meta http-equiv="refresh" content="120;url={{ request.path }}?random={{ timestamp }}">
+{% block content %}
+{% with title='Heute '|add:dsb2_name %}{% include 'includes/dsb_carousel.html' with id='heute' files=files_vheutedsb2 folder='VheuteDSB2' %}{% endwith %}
+{% with title='Nächster Schultag '|add:dsb2_name %}{% include 'includes/dsb_carousel.html' with id='morgen' files=files_vmorgendsb2 folder='VmorgenDSB2' %}{% endwith %}
 
-  <style>
-    body {
-      /* background-color: #ebebeb; */
-      background: rgb(142,198,238);
-      background: linear-gradient(90deg, rgba(142,198,238,1) 10%, rgba(94,173,214,1) 50%, rgba(162,221,222,1) 92%);
-    }
-    .h1 {
-      font-family: 'Segoe Print', Noteworthy, sans-serif;
-      font-size: 2vw;
-    }
-    .h5 {
-      font-family: 'Segoe Print', Noteworthy, sans-serif;
-      font-weight: bolder;
-      font-size: 1.3vw;
-    }
-    /* Vor weißem Hintergrund sind die Vor- und Zurück-Pfeile nur zu sehen, wenn
-    die Farbe invertiert wird. 80 % = leichtes Grau */
-    .carousel-control-next,
-    .carousel-control-prev {
-      filter: invert(80%);
-    }
-    /* Make whole page zoomable with on touch displays */
-    .carousel.pointer-event {
-      touch-action: pan-y pinch-zoom;
-    }
-  </style>
-  <script>
-    // Eine Uhr in Javascript
-    function updateClock() {
-      var now = new Date();
-      var hours = now.getHours();
-      var minutes = now.getMinutes();
-      var seconds = now.getSeconds();
-      // Führende hinzufügen, wenn weniger als zwei Stellen
-      if (seconds < 10) {
-        seconds = "0" + seconds;
-      }
-      if (minutes < 10) {
-        minutes = "0" + minutes;
-      }
-      if (hours < 10) {
-        hours = "0" + hours;
-      }
-      // Uhrzeit als String zusammensetzen
-      document.getElementById("clock").innerHTML = hours + ":" + minutes + ":" + seconds;
-    }
-    // im Sekundentakt laufen lassen
-    setInterval(updateClock, 1000);
-  </script>
-</head>
-
-<body>
-  {% if request.user.is_staff %}
-  <a href="{% url 'dsb_admin' %}" title="DSB Einstellungen"
-     style="position: fixed; top: 1rem; right: 1rem; z-index: 2000; width: 3rem; height: 3rem; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.92); border-radius: 50%; box-shadow: 0 0 0.9rem rgba(0,0,0,0.18); color: #212529; text-decoration: none;">
-    <i class="bi bi-gear-fill" style="font-size: 1.4rem;"></i>
-  </a>
+<div class="ec-dsb-side">
+  <div class="card ec-dsb-clock" id="clock">&nbsp;</div>
+  {% if files_infodsb2 %}
+    {% url 'dsb2_info' key as link %}
+    {% with title='Info '|add:dsb2_name %}{% include 'includes/dsb_carousel.html' with id='infodsb2' files=files_infodsb2 folder='infodsb2' interval=10000 %}{% endwith %}
   {% endif %}
-  <div class="container-fluid">
-    <div class="row mt-4">
-
-      <div class="col">
-        <div class="card shadow">
-          <div class="card-header">
-            <h1 class="h1 mb-0 text-center"><strong>Heute {{ dsb2_name }}</strong></h1>
-          </div>
-          <div id="heute" class="carousel slide" data-bs-ride="carousel">
-            <div class="carousel-inner">
-            {% for file in files_vheutedsb2 %}
-              <div class="carousel-item {% if forloop.first %}active{% endif %}" data-bs-interval="15000">
-                <img src="{% url 'dsb_media' key 'VheuteDSB2' file %}" class="d-block w-100" alt="{{ file }}">
-              </div>
-            {% endfor %}
-            </div>
-          </div>
-
-          <button class="carousel-control-prev" type="button" data-bs-target="#heute" data-bs-slide="prev">
-            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Previous</span>
-          </button>
-          <button class="carousel-control-next" type="button" data-bs-target="#heute" data-bs-slide="next">
-            <span class="carousel-control-next-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Next</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="col">
-        <div class="card shadow">
-          <div class="card-header">
-            <h1 class="h1 mb-0 text-center"><strong>Nächster Schultag {{ dsb2_name }}</strong></h1>
-          </div>
-          <div id="morgen" class="carousel slide" data-bs-ride="carousel">
-            <div class="carousel-inner">
-            {% for file in files_vmorgendsb2 %}
-              <div class="carousel-item {% if forloop.first %}active{% endif %}" data-bs-interval="15000">
-                <img src="{% url 'dsb_media' key 'VmorgenDSB2' file %}" class="d-block w-100" alt="{{ file }}">
-              </div>
-            {% endfor %}
-            </div>
-          </div>
-
-          <button class="carousel-control-prev" type="button" data-bs-target="#morgen" data-bs-slide="prev">
-            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Previous</span>
-          </button>
-          <button class="carousel-control-next" type="button" data-bs-target="#morgen" data-bs-slide="next">
-            <span class="carousel-control-next-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Next</span>
-          </button>
-        </div>
-      </div>
-      <div class="col-3">
-        <div class="row">
-          <div class="col text-center">
-            <h1 class="h1 badge rounded-pill bg-light text-dark mb-5" id="clock" style="font-family: monospace;">&nbsp;</h1>
-            {% if files_infodsb2 %}
-            <div class="card shadow">
-              <div class="card-header">
-                <h5 class="h5 mb-0 text-center">Info {{ dsb2_name }}</h5>
-              </div>
-              <div id="info2" class="carousel slide" data-bs-ride="carousel">
-                <div class="carousel-inner">
-                  {% for file in files_infodsb2 %}
-                    <div class="carousel-item {% if forloop.first %}active{% endif %}" data-bs-interval="10000">
-                      <a href="{% url 'dsb2_info' key %}"><img src="{% url 'dsb_media' key 'infodsb2' file %}" class="d-block w-100" alt="{{ file }}"></a>
-                    </div>
-                  {% endfor %}
-                </div>
-              </div>
-
-              <button class="carousel-control-prev" type="button" data-bs-target="#info2" data-bs-slide="prev">
-                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                <span class="visually-hidden">Previous</span>
-              </button>
-              <button class="carousel-control-next" type="button" data-bs-target="#info2" data-bs-slide="next">
-                <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                <span class="visually-hidden">Next</span>
-              </button>
-            </div>
-            {% endif %}
-          </div>
-        </div>
-        <div class="row mt-5">
-          <div class="col text-center">
-            <a href="{% url 'dsb1' key %}" class="btn btn-primary shadow h5"><i class="bi bi-arrow-right-circle-fill"></i> Plan {{ dsb1_name }}</a>
-            <a href="{% url 'dsb_terminplan' key %}" class="btn btn-primary shadow h5"><i class="bi bi-calendar"></i> Kalender</a>
-          </div>
-        </div>
-      </div>
-
-    </div>
+  <div class="d-grid gap-2">
+    <a href="{% url 'dsb1' key %}" class="btn btn-primary"><i class="bi bi-arrow-right-circle-fill"></i> Plan {{ dsb1_name }}</a>
+    <a href="{% url 'dsb_terminplan' key %}" class="btn btn-secondary"><i class="bi bi-calendar"></i> Kalender</a>
   </div>
-
-</body>
-</html>
+</div>
+{% endblock content %}

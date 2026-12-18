@@ -1,24 +1,21 @@
-{% extends 'edutools_base.html' %}
+{% extends 'activity_base.html' %}
+{% block title %}Buchung erfolgreich{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-
-  <div class="container mt-5">
-    <h4>Terminbuchung und Angebot für den {{ title }}</h4>
-        <div class="alert alert-info">
-          Vielen Dank für Ihre Buchung.<br><br>
-          <u>Sie haben gebucht:</u><br><br>
-          
-          <ul>
-            <li>
-              <b>{{ activity_block }}</b><br>
-            </li>
-            <li>
-              Gebuchte Angebote für Ihr Kind:<br>
-              <b>{{ activity }}</b>
-            </li>
-          </ul>
-          <i>Während Ihr Kind die zwei von unseren Lehrkräften und Schüler:innen betreuten Angebote nacheinander besucht, 
-            können Sie die Informationsveranstaltung der Schulleitung wahrnehmen.</i> 
-
+<div class="card">
+  <div class="card-body p-4">
+    <div class="text-center mb-3">
+      <div class="display-5 text-success"><i class="bi bi-check-circle"></i></div>
+      <h1 class="h3 fw-bold">Vielen Dank für Ihre Buchung.</h1>
+      <p class="text-secondary">Terminbuchung und Angebot für den {{ title }}</p>
     </div>
+    <dl class="ec-facts">
+      <dt>Block</dt><dd><b>{{ activity_block }}</b></dd>
+      <dt>Gebuchte Angebote für Ihr Kind</dt><dd><b>{{ activity }}</b></dd>
+    </dl>
+    <p class="small text-secondary mb-0">Während Ihr Kind die zwei von unseren Lehrkräften und Schüler:innen betreuten Angebote nacheinander besucht,
+      können Sie die Informationsveranstaltung der Schulleitung wahrnehmen.</p>
   </div>
+</div>
 {% endblock content %}

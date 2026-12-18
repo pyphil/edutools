@@ -1,55 +1,60 @@
 {% extends 'edutools_base.html' %}
+{% block title %}Benutzerprofil{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
+<a class="ec-back" href="{% url 'userprofiles' %}"><i class="bi bi-arrow-left"></i> Benutzerprofile</a>
+<div class="ec-head"><div class="ec-head-text">
+  <h1>{% if userprofile.pk %}Benutzerprofil {{ userprofile.abbr }}{% else %}Neues Benutzerprofil{% endif %}</h1>
+</div></div>
 
-<div class="container mt-5">
-    <div class="card">
-        <div class="card-body">
-            <form method="post" id="userprofile-form">
-                {% csrf_token %}
-                <div class="mb-3">
-                    <label for="email">E-Mail</label>
-                    <input type="email" class="form-control" id="email" name="email" value="{{ userprofile.email }}">
-                </div>
-                <div class="mb-3">
-                    <label for="abbr">Krzl</label>
-                    <input type="text" class="form-control" id="abbr" name="abbr" value="{{ userprofile.abbr }}">
-                </div>
-                {% if userprofile.user %}
-                    <div class="mb-3">
-                        <label for="username">Konto erstellt mit Username</label>
-                        <input type="text" class="form-control" id="username" name="username" value="{{ userprofile.user.username }}" disabled>
-                    </div>
-                    <div class="mb-3">
-                        <input type="checkbox" class="form-check-input" id="is_active" name="is_active" {% if userprofile.user.is_active %}checked{% endif %}>
-                        <label for="is_active">Ist aktiv</label>
-                    </div>
-                    <div class="mb-3">
-                        <input type="checkbox" class="form-check-input" id="is_staff" name="is_staff" {% if userprofile.user.is_staff %}checked{% endif %}>
-                        <label for="is_staff">Ist Admin (Staff user)</label>
-                    </div>
-                    <div class="mb-3">
-                        <label for="groups">Gruppen (Strg bzw. Command gedrückt halten zum Auswählen)</label>
-                        <select class="form-select" id="groups" name="groups" multiple>
-                            {% for group in groups %}
-                            <option value="{{ group.id }}" {% if group in userprofile.user.groups.all %}selected{% endif %}>{{ group.name }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                {% endif %}
-            </form>
-            <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-                <button type="submit" form="userprofile-form" class="btn btn-primary">Speichern</button>
-                <a href="{% url 'userprofiles' %}" class="btn btn-secondary">Abbrechen</a>
-                {% if userprofile.pk %}
-                    <form class="ms-auto" method="post" action="{% url 'userprofile_delete' userprofile.id %}"
-                        onsubmit="return confirm('Benutzerprofil und zugehöriges Benutzerkonto wirklich löschen?');">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-danger">Benutzerprofil und Konto löschen</button>
-                    </form>
-                {% endif %}
-            </div>
+<div class="card">
+  <div class="card-body">
+    <form method="post" id="userprofile-form">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label" for="email">E-Mail</label>
+        <input type="email" class="form-control" id="email" name="email" value="{{ userprofile.email }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="abbr">Krzl</label>
+        <input type="text" class="form-control" id="abbr" name="abbr" value="{{ userprofile.abbr }}">
+      </div>
+      {% if userprofile.user %}
+        <div class="mb-3">
+          <label class="form-label" for="username">Konto erstellt mit Username</label>
+          <input type="text" class="form-control" id="username" name="username" value="{{ userprofile.user.username }}" disabled>
         </div>
+        <div class="form-check form-switch mb-2">
+          <input type="checkbox" role="switch" class="form-check-input" id="is_active" name="is_active" {% if userprofile.user.is_active %}checked{% endif %}>
+          <label class="form-check-label" for="is_active">Ist aktiv</label>
+        </div>
+        <div class="form-check form-switch mb-3">
+          <input type="checkbox" role="switch" class="form-check-input" id="is_staff" name="is_staff" {% if userprofile.user.is_staff %}checked{% endif %}>
+          <label class="form-check-label" for="is_staff">Ist Admin (Staff user)</label>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="groups">Gruppen</label>
+          <select class="form-select" id="groups" name="groups" multiple>
+            {% for group in groups %}
+              <option value="{{ group.id }}" {% if group in userprofile.user.groups.all %}selected{% endif %}>{{ group.name }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Strg bzw. Command gedrückt halten, um mehrere auszuwählen.</div>
+        </div>
+      {% endif %}
+    </form>
+    <div class="ec-actions ec-form-actions">
+      <button type="submit" form="userprofile-form" class="btn btn-primary">Speichern</button>
+      <a href="{% url 'userprofiles' %}" class="btn btn-secondary">Abbrechen</a>
+      {% if userprofile.pk %}
+        <form class="ms-md-auto" method="post" action="{% url 'userprofile_delete' userprofile.id %}"
+          onsubmit="return confirm('Benutzerprofil und zugehöriges Benutzerkonto wirklich löschen?');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash3"></i> Benutzerprofil und Konto löschen</button>
+        </form>
+      {% endif %}
     </div>
+  </div>
 </div>
-
 {% endblock content %}

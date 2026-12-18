@@ -1,0 +1,20 @@
+{# Löschen-Button mit Rückfrage für eine Zeile der Formsets (form, title, question, hint) #}
+<button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal_{{ form.id.value }}" aria-label="Löschen" title="Löschen"><i class="bi bi-trash3"></i></button>
+<div class="modal fade text-start" id="deleteModal_{{ form.id.value }}" tabindex="-1" aria-labelledby="deleteModalLabel_{{ form.id.value }}" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="deleteModalLabel_{{ form.id.value }}">{{ title }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+      </div>
+      <div class="modal-body">
+        <p>{{ question }} <strong>"{{ name }}"</strong> löschen möchtest?</p>
+        {% if hint %}<p class="mb-0">{{ hint }}</p>{% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+        <button name="delete" value="{{ form.id.value }}" class="btn btn-danger">Löschen</button>
+      </div>
+    </div>
+  </div>
+</div>

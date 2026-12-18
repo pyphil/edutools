@@ -1,16 +1,20 @@
 {% extends 'base.html' %}
+{% block title %}Schüler:innen importieren{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-
-<h1>Schüler:innen Importieren</h1>
-<p>Bei gleicher E-Mail-Adresse erfolgt ein Update der Datensätze für Name, Vorname und Klasse. Bei neuen oder geänderten E-Mail-Adressen wird ein neuer Datensatz erstellt.</p>
-<form method="post">
+<a class="ec-back" href="{% url 'students' %}"><i class="bi bi-arrow-left"></i> SII-Codes</a>
+<div class="ec-head"><div class="ec-head-text"><h1>Schüler:innen importieren</h1></div></div>
+<div class="alert alert-info">Bei gleicher E-Mail-Adresse erfolgt ein Update der Datensätze für Name, Vorname und Klasse. Bei neuen oder geänderten E-Mail-Adressen wird ein neuer Datensatz erstellt.</div>
+<form method="post" class="card">
+  <div class="card-body">
     {% csrf_token %}
-    <div class="mb-3">
-        <label for="input" class="form-label">Daten <b>ohne Kopfzeile</b> in den folgenden Textrahmen kopieren im CSV Input Format: <code>Name;Vorname;Klasse;E-Mail</code><br>
-            <br></label>
-        <textarea class="form-control" name="input" id="input" rows="20"></textarea>
+    <label for="input" class="form-label">Daten <b>ohne Kopfzeile</b> in den folgenden Textrahmen kopieren im CSV Input Format: <code>Name;Vorname;Klasse;E-Mail</code></label>
+    <textarea class="form-control font-monospace mb-3" name="input" id="input" rows="14"></textarea>
+    <div class="ec-actions ec-form-actions">
+      <button type="submit" class="btn btn-primary">Importieren</button>
+      <a href="{% url 'students' %}" class="btn btn-secondary">Abbrechen</a>
     </div>
-    <button type="submit" class="btn btn-primary">Importieren</button>
+  </div>
 </form>
-
 {% endblock content %}

@@ -1,146 +1,32 @@
 {% extends 'edutools_base.html' %}
+{% block title %}Startseite{% endblock title %}
+
 {% block content %}
-
-{% load static %}
-
-<div class="container py-5">
-  <div class="row row-cols-1 row-cols-md-2 g-4">
-    <div class="col">
-      <div class="card shadow h-100 position-relative">
-        <a href="/booking/" class="stretched-link text-decoration-none text-dark">
-          <div class="row g-0 align-items-center">
-            <div class="col-4 text-center p-3">
-              <img src="{% static 'images/schedule_cloud.png' %}" alt="Buchungstool" class="img-fluid app-icon mb-2">
-            </div>
-            <div class="col-8">
-              <div class="card-body">
-                <h5 class="card-title">Buchungstool</h5>
-                <p class="card-text small text-muted">Raum- und Gerätebuchung für Lehrkräfte und Verwaltung.</p>
-              </div>
-            </div>
-          </div>
-        </a>
-      </div>
-    </div>
-    <div class="col">
-      <div class="card shadow h-100 position-relative">
-        <a href="/wlan-codes/" class="stretched-link text-decoration-none text-dark">
-          <div class="row g-0 align-items-center">
-            <div class="col-4 text-center p-3">
-              <img src="{% static 'images/wlan-codes-128px.png' %}" alt="WLAN-Codes" class="img-fluid app-icon mb-2">
-            </div>
-            <div class="col-8">
-              <div class="card-body">
-                <h5 class="card-title">WLAN-Codes</h5>
-                <p class="card-text small text-muted">Verwaltung und Versand von WLAN-Zugangscodes für Schüler:innen.</p>
-              </div>
-            </div>
-          </div>
-        </a>
-      </div>
-    </div>
-    <div class="col">
-      <div class="card shadow h-100 position-relative">
-        <a href="{% url 'dsb' %}" class="stretched-link text-decoration-none text-dark">
-          <div class="row g-0 align-items-center">
-            <div class="col-4 text-center p-3">
-              <img src="{% static 'images/DSB.png' %}" alt="DSB" class="img-fluid app-icon mb-2">
-            </div>
-            <div class="col-8">
-              <div class="card-body">
-                <h5 class="card-title">Digitales Schwarzes Brett</h5>
-                <p class="card-text small text-muted">Aktuelle Informationen und Vertretungspläne digital abrufen.</p>
-              </div>
-            </div>
-          </div>
-        </a>
-      </div>
-    </div>
-    <div class="col">
-      <div class="card shadow h-100 position-relative">
-        <a href="{% url 'mkr_home' %}" class="stretched-link text-decoration-none text-dark">
-          <div class="row g-0 align-items-center">
-            <div class="col-4 text-center p-3">
-              <img src="{% static 'images/MKR2.png' %}" alt="MKR" class="img-fluid app-icon mb-2">
-            </div>
-            <div class="col-8">
-              <div class="card-body">
-                <h5 class="card-title">Medienkompetenzrahmen</h5>
-                <p class="card-text small text-muted">Umsetzung des Medienkompetenzrahmens NRW.</p>
-              </div>
-            </div>
-          </div>
-        </a>
-      </div>
-    </div>
-    <div class="col">
-      <div class="card shadow h-100 position-relative">
-        <a href="{% url 'generate_qr_code' %}" class="stretched-link text-decoration-none text-dark">
-          <div class="row g-0 align-items-center">
-            <div class="col-4 text-center p-3">
-              <img src="{% static 'images/qr-code.png' %}" alt="QR-CODE-Generator" class="img-fluid app-icon mb-2">
-            </div>
-            <div class="col-8">
-              <div class="card-body">
-                <h5 class="card-title">QR-Code-Generator</h5>
-                <p class="card-text small text-muted">Erstelle und speichere individuelle QR-Codes.</p>
-              </div>
-            </div>
-          </div>
-        </a>
-      </div>
-    </div>
-    <div class="col">
-      <div class="card shadow h-100 position-relative">
-        <a href="{% url 'inventory' %}" class="stretched-link text-decoration-none text-dark">
-          <div class="row g-0 align-items-center">
-            <div class="col-4 text-center p-3">
-              <img src="{% static 'images/library_manager.png' %}" alt="Bibliothek" class="img-fluid app-icon mb-2">
-            </div>
-            <div class="col-8">
-              <div class="card-body">
-                <h5 class="card-title">Bibliothek</h5>
-                <p class="card-text small text-muted">Verwaltung und Ausleihe von Büchern und Medien.</p>
-              </div>
-            </div>
-          </div>
-        </a>
-      </div>
-    </div>
-    <div class="col">
-      <div class="card shadow h-100 position-relative">
-        <a href="{% url 'appointment' %}" class="stretched-link text-decoration-none text-dark">
-          <div class="row g-0 align-items-center">
-            <div class="col-4 text-center p-3">
-              <img src="{% static 'images/appointment.png' %}" alt="Terminbuchung" class="img-fluid app-icon mb-2">
-            </div>
-            <div class="col-8">
-              <div class="card-body">
-                <h5 class="card-title">Terminbuchung</h5>
-                <p class="card-text small text-muted">Online-Terminvereinbarung, z.B. für das Anmeldeverfahren.</p>
-              </div>
-            </div>
-          </div>
-        </a>
-      </div>
-    </div>
-    <div class="col">
-      <div class="card shadow h-100 position-relative">
-        <a href="{% url 'activity' %}" class="stretched-link text-decoration-none text-dark">
-          <div class="row g-0 align-items-center">
-            <div class="col-4 text-center p-3">
-              <img src="{% static 'images/activities.png' %}" alt="Angebote TdoT" class="img-fluid app-icon mb-2">
-            </div>
-            <div class="col-8">
-              <div class="card-body">
-                <h5 class="card-title">Angebote</h5>
-                <p class="card-text small text-muted">Buchung und Verwaltung von Angeboten, z.B. zum Tag der offenen Tür.</p>
-              </div>
-            </div>
-          </div>
-        </a>
-      </div>
-    </div>
+<div class="ec-head">
+  <div class="ec-head-text">
+    <h1>{% if user.is_authenticated and user.first_name %}Hallo, {{ user.first_name }}!{% else %}Willkommen bei eduTools{% endif %}</h1>
+    <p>{% if institution_name %}Die digitalen Werkzeuge der Schule {{ institution_name }}{% else %}Digitale Werkzeuge für den Schulalltag{% endif %}</p>
   </div>
+</div>
+
+<div class="ec-launcher">
+  {% url 'buchungstoolRooms' as url %}
+  {% include 'includes/edutools_app_tile.html' with icon='images/schedule_cloud.png' title='Buchungstool' text='Raum- und Gerätebuchung für Lehrkräfte und Verwaltung.' from='#38bdf8' to='#2563eb' %}
+  {% url 'codes' as url %}
+  {% include 'includes/edutools_app_tile.html' with icon='images/wlan-codes-128px.png' title='WLAN-Codes' text='Verwaltung und Versand von WLAN-Zugangscodes für Schüler:innen.' from='#34d399' to='#0d9488' %}
+  {% url 'dsb' as url %}
+  {% include 'includes/edutools_app_tile.html' with icon='images/DSB.png' title='Digitales Schwarzes Brett' text='Aktuelle Informationen und Vertretungspläne digital abrufen.' from='#64748b' to='#334155' %}
+  {% url 'mkr_home' as url %}
+  {% include 'includes/edutools_app_tile.html' with icon='images/MKR2.png' title='Medienkompetenzrahmen' text='Umsetzung des Medienkompetenzrahmens NRW.' from='#f472b6' to='#be185d' %}
+  {% url 'generate_qr_code' as url %}
+  {% include 'includes/edutools_app_tile.html' with icon='images/qr-code.png' title='QR-Code-Generator' text='Erstelle und speichere individuelle QR-Codes.' from='#a78bfa' to='#6d28d9' %}
+  {% url 'inventory' as url %}
+  {% include 'includes/edutools_app_tile.html' with icon='images/library_manager.png' title='Bibliothek' text='Verwaltung und Ausleihe von Büchern und Medien.' from='#fbbf24' to='#d97706' %}
+  {% url 'appointment' as url %}
+  {% include 'includes/edutools_app_tile.html' with icon='images/appointment.png' title='Terminbuchung' text='Online-Terminvereinbarung, z.B. für das Anmeldeverfahren.' from='#2dd4bf' to='#0891b2' %}
+  {% url 'activity' as url %}
+  {% include 'includes/edutools_app_tile.html' with icon='images/activities.png' title='Angebote' text='Buchung und Verwaltung von Angeboten, z.B. zum Tag der offenen Tür.' from='#fb923c' to='#e11d48' %}
+  {% url 'eduCards:cards_page_list' as url %}
+  {% include 'includes/edutools_app_tile.html' with icon='images/educards.png' title='eduCards' text='Digitale Pinnwände für Ideen, Material und Ergebnisse – Mitarbeit über QR-Code' from='#6366f1' to='#a855f7' %}
 </div>
 {% endblock content %}

@@ -1,37 +1,27 @@
 {% extends 'edutools_base.html' %}
+{% block title %}Benutzerprofile importieren{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
+<a class="ec-back" href="{% url 'userprofiles' %}"><i class="bi bi-arrow-left"></i> Benutzerprofile</a>
+<div class="ec-head"><div class="ec-head-text">
+  <h1>Benutzerprofile importieren</h1>
+  <p>CSV-Datei mit den Spalten <code>Krzl</code> und <code>email</code></p>
+</div></div>
 
-<div class="container mt-5">
-    <div class="card shadow-sm">
-        <div class="card-header ">
-            <h3 class="mb-0">Importieren von Benutzerprofilen</h3>
-        </div>
-        <div class="card-body">
-            <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
-                {% csrf_token %}
-                <div class="mb-3">
-                    <label for="csv_file" class="form-label">Upload CSV file:</label>
-                    <input type="file" name="csv_file" id="csv_file" class="form-control" required>
-                    <div class="invalid-feedback">
-                        Please select a CSV file to upload.
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-primary">Import</button>
-                <a href="{% url 'userprofiles' %}" class="btn btn-secondary">Abbrechen</a>
-            </form>
-
-            {% if messages %}
-                <div class="mt-4">
-                    {% for message in messages %}
-                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                            {{ message }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                        </div>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        </div>
-    </div>
+<div class="card">
+  <div class="card-body">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label for="csv_file" class="form-label">CSV-Datei</label>
+        <input type="file" name="csv_file" id="csv_file" class="form-control" accept=".csv" required>
+      </div>
+      <div class="ec-actions ec-form-actions">
+        <button type="submit" class="btn btn-primary">Importieren</button>
+        <a href="{% url 'userprofiles' %}" class="btn btn-secondary">Abbrechen</a>
+      </div>
+    </form>
+  </div>
 </div>
-
 {% endblock content %}

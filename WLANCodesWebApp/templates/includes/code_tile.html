@@ -1,0 +1,6 @@
+{# Ein Klick ruft einen Code ab; die aktive Kachel ist nicht klickbar, damit nicht versehentlich ein weiterer Code verbraucht wird. #}
+{% if active == number %}<div class="ec-code-tile is-active">{% else %}<a class="ec-code-tile" href="{% url 'codes' %}?c={{ number }}">{% endif %}
+  <i class="bi bi-router-fill"></i>
+  <strong>{{ title }}</strong>
+  <small>{{ remaining }} vorrätig</small>
+{% if active == number %}</div>{% else %}</a>{% endif %}

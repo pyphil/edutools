@@ -1,47 +1,54 @@
-
 {% extends 'buchungstool_base.html' %}
-{% block content %}
 
-<div class="container">
-    <div class="card shadow">
-        <div class="card-header">
-            <h2 class="mb-0">Buchung von Räumen und Geräten</h2>
-        </div>
-        <div class="card-body">
-            {% if info_frontpage %}
-                <div class="alert alert-info shadow" role="alert">
-                    {{ info_frontpage|safe }}
-                </div>
-            {% endif %}
-            
-            <div class="row">
-                {% for category in categories %}
-                {% if forloop.first %}
-                    <div class="col">
-                {% endif %}
-                        <div class="card mb-3 shadow" style="background-color: {{ category.color }}">
-                            <h5 class="card-header">{{ category.name }}</h5>
-                            <div class="card-body">
-                                {% for room in rooms %}
-                                    {% if room.category.position == category.position %}
-                                        <form action="{% url 'buchungstoolHome' room.short_name %}">
-                                            <div class="d-grid">
-                                                <button type="submit" id="custom-btn" class="btn btn-primary shadow mt-1 mb-1">
-                                                        {{ room.description }} - {{ room.room }}</button>
-                                            </div>
-                                        </form>
-                                    {% endif %}
-                                {% endfor %}
-                            </div>
-                        </div>
-                {% if category.column_break %}
-                    </div>
-                    <div class="col">
-                {% endif %}
-                {% endfor %}
-            </div>
-        </div>
-    </div>
+{% block content %}
+<div class="ec-head">
+  <div class="ec-head-text"><h1>Räume und Geräte buchen</h1></div>
+  <label class="ec-search mb-0">
+    <i class="bi bi-search"></i>
+    <input type="search" id="room-search" class="form-control" placeholder="Raum suchen …" aria-label="Raum suchen">
+  </label>
 </div>
 
+{% if info_frontpage %}
+  <div class="alert alert-info" role="alert">{{ info_frontpage|safe }}</div>
+{% endif %}
+
+<div class="ec-rooms">
+  {% for category in categories %}
+    {% if forloop.first %}<div>{% endif %}
+    <section class="card ec-room-group" style="--cat-color: {{ category.color }};">
+      <h2>{{ category.name }}</h2>
+      {% for room in rooms %}
+        {% if room.category.position == category.position %}
+          <a class="ec-room" href="{% url 'buchungstoolHome' room.short_name %}">
+            <span>{{ room.room }}<small>{{ room.description }}</small></span><i class="bi bi-chevron-right"></i>
+          </a>
+        {% endif %}
+      {% endfor %}
+    </section>
+    {% if category.column_break and not forloop.last %}</div><div>{% endif %}
+    {% if forloop.last %}</div>{% endif %}
+  {% endfor %}
+</div>
+<div class="ec-empty" id="room-none" hidden>Kein passender Raum gefunden.</div>
 {% endblock content %}
+
+{% block extra_js %}
+<script>
+  document.getElementById('room-search').addEventListener('input', function () {
+    var query = this.value.trim().toLowerCase();
+    var found = false;
+    document.querySelectorAll('.ec-room-group').forEach(function (group) {
+      var visible = 0;
+      group.querySelectorAll('.ec-room').forEach(function (room) {
+        var hit = room.textContent.toLowerCase().includes(query);
+        room.hidden = !hit;
+        visible += hit;
+      });
+      group.hidden = !visible && query !== '';
+      found = found || visible > 0;
+    });
+    document.getElementById('room-none').hidden = found;
+  });
+</script>
+{% endblock extra_js %}

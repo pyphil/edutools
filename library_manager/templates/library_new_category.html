@@ -1,22 +1,17 @@
 {% extends 'library_base.html' %}
+{% block title %}Bereich/Signatur erstellen{% endblock title %}
+{% block main_class %}ec-main ec-main-sm container{% endblock main_class %}
+
 {% block content %}
-
-<style>
-  .errorlist {
-    color: red;
-  }
-</style>
-
-<div class="row">
-  <div class="col">
-    <h3>Bereich/Signatur erstellen</h3>
+<div class="ec-head"><div class="ec-head-text"><h1>Bereich/Signatur erstellen</h1></div></div>
+<form method="post" class="card ec-form">
+  <div class="card-body">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="ec-actions ec-form-actions">
+      <button type="submit" name="save" class="btn btn-primary">Speichern</button>
+      <a href="javascript:history.back()" class="btn btn-secondary">Zurück</a>
+    </div>
   </div>
-</div>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit" name="save" class="btn btn-primary">Speichern</button>
-  <a href="javascript:history.back()" class="btn btn-secondary">Zurück</a>
 </form>
-
 {% endblock content %}

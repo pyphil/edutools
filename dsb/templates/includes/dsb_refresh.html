@@ -1,0 +1,6 @@
+  <!-- Refresh der Seite alle 120 Sekunden. Um den Browser dazu zu zwingen nicht auf gecachte Inhalte
+    zurückzugreifen, muss zufälliger URL Parameter (?random=123...) übergeben werden. In diesem Fall der
+    Unix timestamp, der aus der Django view-Funktion übergeben wird. Der aktuelle Pfad wird durch "request.path"
+    eingesetzt.
+  -->
+  <meta http-equiv="refresh" content="120;url={{ request.path }}?random={{ timestamp }}">

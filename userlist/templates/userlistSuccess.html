@@ -1,18 +1,12 @@
 {% extends 'base_userlist.html' %}
+{% block main_class %}ec-main ec-main-sm container{% endblock main_class %}
+
 {% block content %}
-
-<div class="container">
-    <div class="card shadow bg-light mb-4">
-        <div class="card-body">
-            <h2 class="mb-3">DANKE!</h2>
-            <div class="row mb-4">
-                <div class="col">
-                    Dein/Euer Eintrag wurde in die iPad-Nutzerliste gespeichert. Diese Seite kann nun geschlossen werden.
-                    <!-- {{selection.short_name}}: {{selection.stunde}}. Std. {{selection.lerngruppe}} war erfolgreich. -->
-                </div>
-            </div>
-        </div>
-    </div>
+<div class="card">
+  <div class="card-body p-4 text-center">
+    <div class="display-4 text-success mb-2"><i class="bi bi-check-circle"></i></div>
+    <h1 class="h3 fw-bold">DANKE!</h1>
+    <p class="mb-0">Dein/Euer Eintrag wurde in die iPad-Nutzerliste gespeichert. Diese Seite kann nun geschlossen werden.</p>
+  </div>
 </div>
-
 {% endblock content %}

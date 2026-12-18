@@ -1,87 +1,71 @@
 {% extends 'buchungstool_base.html' %}
+{% block title %}FAQ{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-{% load static %}
+<div class="ec-head">
+  <div class="ec-head-text"><h1>Häufige Fragen (FAQ)</h1></div>
+  <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#faqNew"><i class="bi bi-plus-lg"></i> FAQ hinzufügen</button>
+</div>
 
-<div class="container">
-  <h2 class="mb-4"><i>Häufige Fragen (FAQ)</i></h2>
-
-  <!-- Button to trigger new faq modal -->
-  <button type="button" class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#staticBackdrop">
-    + FAQ hinzufügen
-  </button>
-
-  <!-- Modal -->
-  <div class="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="staticBackdropLabel">FAQ hinzufügen</h5>
-          <!-- <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button> -->
+<div class="accordion" id="accordion">
+  {% for form in forms %}
+    <div class="accordion-item">
+      <h2 class="accordion-header" id="heading_{{ form.instance.id }}">
+        <button class="accordion-button {% if open != form.instance.id %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_{{ form.instance.id }}" aria-expanded="{% if open == form.instance.id %}true{% else %}false{% endif %}" aria-controls="collapse_{{ form.instance.id }}">
+          {{ form.instance.question }}
+        </button>
+      </h2>
+      <div id="collapse_{{ form.instance.id }}" class="accordion-collapse collapse {% if open == form.instance.id %}show{% endif %}" aria-labelledby="heading_{{ form.instance.id }}" data-bs-parent="#accordion">
+        <div class="accordion-body">
+          {{ form.instance.answer|safe }}
+          <div class="text-end">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#faqEdit{{ form.instance.id }}"><i class="bi bi-pencil"></i> Bearbeiten</button>
+          </div>
         </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="ec-empty">Noch keine Fragen eingetragen.</div>
+  {% endfor %}
+</div>
+
+<div class="modal fade" id="faqNew" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="faqNewLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-fullscreen-md-down">
+    <div class="modal-content">
+      <form method="post">
+        <div class="modal-header"><h2 class="modal-title fs-5" id="faqNewLabel">FAQ hinzufügen</h2></div>
+        <div class="modal-body ec-form">
+          {% csrf_token %}
+          {{ new_faq.media }}{# once for all forms on this page #}
+          {{ new_faq.as_p }}
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+          <button type="submit" class="btn btn-primary" name="save" value="save">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% for form in forms %}
+  <div class="modal fade" id="faqEdit{{ form.instance.id }}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="faqEdit{{ form.instance.id }}Label" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-fullscreen-md-down">
+      <div class="modal-content">
         <form method="post">
-          <div class="modal-body">
-              {% csrf_token %}
-              {{ new_faq.media }}
-              {{ new_faq.as_p }}
+          <div class="modal-header"><h2 class="modal-title fs-5" id="faqEdit{{ form.instance.id }}Label">FAQ ändern</h2></div>
+          <div class="modal-body ec-form">
+            {% csrf_token %}
+            {{ form.as_p }}
           </div>
           <div class="modal-footer">
-            <button type="submit" class="btn btn-primary" name="save" value="save">Speichern</button>
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+            <button type="submit" class="btn btn-primary" name="edit_save" value="{{ form.instance.id }}">Speichern</button>
           </div>
         </form>
       </div>
     </div>
   </div>
-
-  <div class="accordion" id="accordion">
-    <div class="card px-2 py-2" style="background-color: #f6f5f5;">
-      {% for form in forms %}
-        <div class="accordion-item">
-          <h2 class="accordion-header" id="heading_{{ form.instance.id }}">
-            <button class="accordion-button {% if open != form.instance.id %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_{{ form.instance.id }}" aria-expanded="false" aria-controls="collapse_{{ form.instance.id }}">
-              <!-- <strong>{{ form.question }}</strong> -->
-              <strong>{{ form.instance.question }}</strong>
-            </button>
-          </h2>
-          <div id="collapse_{{ form.instance.id }}" class="accordion-collapse collapse {% if open == form.instance.id %}show{% endif %}" aria-labelledby="heading_{{ form.instance.id }}" data-bs-parent="#accordion">
-            <div class="accordion-body">
-
-              {{ form.instance.answer|safe }}
-              <div class="text-end">
-                <!-- Button to trigger new faq modal -->
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#staticBackdrop{{ form.instance.id }}">
-                  bearbeiten
-                </button>
-              </div>
-              <!-- Modal -->
-              <div class="modal fade" id="staticBackdrop{{ form.instance.id }}" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdrop{{ form.instance.id }}Label" aria-hidden="true">
-                <div class="modal-dialog modal-lg">
-                  <div class="modal-content">
-                    <div class="modal-header">
-                      <h5 class="modal-title" id="staticBackdrop{{ form.instance.id }}Label">FAQ ändern</h5>
-                      <!-- <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button> -->
-                    </div>
-                    <form method="post">
-                      <div class="modal-body">
-                        {% csrf_token %}
-                        {{ form.media }}
-                        {{ form.as_p }}
-                      </div>
-                      <div class="modal-footer">
-                        <button type="submit" class="btn btn-primary" name="edit_save" value="{{ form.instance.id }}">Speichern</button>
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
-                      </div>
-                    </form>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-          </div>
-        </div>
-      {% endfor %}
-    </div>
-  </div>
-</div>
-    
+{% endfor %}
 {% endblock content %}
