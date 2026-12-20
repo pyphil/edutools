@@ -16,13 +16,16 @@
 - The booking tool includes a **Support Ticket System** for all devices to make work easier for school administrators.
 - **WLAN Codes:** Issue/display of Wi-Fi codes for students, which also includes management of permanent Wi-Fi codes for the admins.
 - **MKR:** An application that enables the NRW media competence framework to be developed collaboratively and presented in a padlet-like structure. There is also a subject-specific export option for the internal curricula.
+- **eduCards:** Digital pin boards for collecting ideas, material and results with a class. Students join by QR code or link without an account and can post text, images, files and links. Teachers can allow comments and likes, approve posts before they appear and share boards with colleagues.
 - **Library Manager:** A simple school library management system including a function to borrow books from the library.
 - **QR Code Generator** with management of the generated codes
 - **Appointment:** Enables parents to book an appointment, e.g. for the school's registration procedure, while school staff can manage the appointments and print lists in the backend.
 - **Activity:** Enables parents to book different kind of activities, e.g. to organize the Open Day.
 - **Digital notice board** also displaying the school's substitute teacher schedule
 
-*eduTools* includes self-registration for teachers based on their school email addresses.
+*eduTools* includes self-registration for teachers based on their school email addresses. All applications share one design and work on computers, tablets and phones.
+
+[View screenshots](#screenshots)
 
 ---
 ### DE
@@ -34,14 +37,64 @@
 - im Buchungstool enthalten ist ein **Support Ticket System** für alle Geräte um den Schuladministatoren die Arbeit zu erleichtern.
 - **WLAN-Codes:** Ausgabe/Anzeige von WLAN-Codes für Schüler:innen, das auch eine Verwaltung von Dauer-WLAN-Codes für die Admins enthält.
 - **MKR:** Eine Anwendung, die es ermöglich den NRW Medienkompetenzrahmen kollaborativ zu erarbeiten und in einer Padlet-artigen Struktur darzustellen. Zudem gibt es eine fachspezifische Exportmöglichkeit für die internen Lehrpläne.
+- **eduCards:** Digitale Pinnwände, um mit einer Lerngruppe Ideen, Material und Ergebnisse zu sammeln. Schüler:innen machen per QR-Code oder Link ohne eigenes Konto mit und können Texte, Bilder, Dateien und Links einstellen. Lehrkräfte können Kommentare und Likes erlauben, Beiträge vor der Veröffentlichung freigeben und Boards mit Kolleg:innen teilen.
 - **Library Manager:** Eine einfache Schulbibliotheksverwaltung inklusive Ausleihfunktion.
 - **QR-Code Generator** mit Verwaltung der generierten Codes
 - **Termin:** Ermöglicht es den Eltern, einen Termin zu buchen, z. B. für das Anmeldeverfahren der Schule, während das Schulpersonal die Termine verwalten und Listen im Backend drucken kann.
 - **Aktivität:** Ermöglicht es den Eltern, verschiedene Arten von Aktivitäten zu buchen, z.B. für den Tag der offenen Tür.
 - **Digitales Schwarzes Brett** mit Vertretungsplanansicht
 
-*eduTools* enthält eine Selbstregistrierung für Lehrkräfte basierend auf deren Dienst-E-Mail-Adressen.
+*eduTools* enthält eine Selbstregistrierung für Lehrkräfte basierend auf deren Dienst-E-Mail-Adressen. Alle Anwendungen haben ein einheitliches Design und funktionieren auf Computer, Tablet und Smartphone.
 
+[Zu den Screenshots](#screenshots)
+
+
+## Screenshots
+
+Click an image to enlarge it. All names and data are fictitious.
+
+<p align="center">
+  <a href="docs/screenshots/home.webp"><img src="docs/screenshots/home.webp" alt="Start page with all applications" width="100%"></a>
+  <br><sub>Start page with all applications</sub>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/educards.webp"><img src="docs/screenshots/educards.webp" alt="eduCards: a board with posts from students" width="100%"></a>
+  <br><sub>eduCards: a board with posts from students</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/screenshots/booking.webp"><img src="docs/screenshots/booking.webp" alt="Booking tool: weekly plan" width="100%"></a><br><sub>Booking tool: weekly plan</sub></td>
+    <td width="50%" valign="top"><a href="docs/screenshots/userlist.webp"><img src="docs/screenshots/userlist.webp" alt="Booking tool: digital iPad user list" width="100%"></a><br><sub>Booking tool: digital iPad user list</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/screenshots/tickets.webp"><img src="docs/screenshots/tickets.webp" alt="Support tickets" width="100%"></a><br><sub>Support tickets</sub></td>
+    <td width="50%" valign="top"><a href="docs/screenshots/wlan.webp"><img src="docs/screenshots/wlan.webp" alt="WLAN codes" width="100%"></a><br><sub>WLAN codes</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/screenshots/educards-boards.webp"><img src="docs/screenshots/educards-boards.webp" alt="eduCards: board overview" width="100%"></a><br><sub>eduCards: board overview</sub></td>
+    <td width="50%" valign="top"><a href="docs/screenshots/mkr.webp"><img src="docs/screenshots/mkr.webp" alt="MKR: media competence framework" width="100%"></a><br><sub>MKR: media competence framework</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/screenshots/library.webp"><img src="docs/screenshots/library.webp" alt="Library manager" width="100%"></a><br><sub>Library manager</sub></td>
+    <td width="50%" valign="top"><a href="docs/screenshots/qrcodes.webp"><img src="docs/screenshots/qrcodes.webp" alt="QR code generator" width="100%"></a><br><sub>QR code generator</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/screenshots/appointment.webp"><img src="docs/screenshots/appointment.webp" alt="Appointments: administration" width="100%"></a><br><sub>Appointments: administration</sub></td>
+    <td width="50%" valign="top"><a href="docs/screenshots/activity.webp"><img src="docs/screenshots/activity.webp" alt="Activities: booking for parents" width="100%"></a><br><sub>Activities: booking for parents</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="docs/screenshots/noticeboard.webp"><img src="docs/screenshots/noticeboard.webp" alt="Digital notice board with substitute teacher schedule" width="100%"></a>
+  <br><sub>Digital notice board with substitute teacher schedule</sub>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/mobile.webp"><img src="docs/screenshots/mobile.webp" alt="On the phone: start page, booking tool and eduCards" width="100%"></a>
+  <br><sub>On the phone: start page, booking tool and eduCards</sub>
+</p>
 
 ## Setup Development Server
 
@@ -221,119 +274,59 @@ Afterwards, restart the application using your hosting environment's restart mec
 
 ## Example: Production Setup on a vServer with Plesk and Phusion Passenger
 
-Plesk can run Django applications using its Python support, which usually uses **Phusion Passenger** in the background.
+This setup runs eduTools with **Phusion Passenger** as an Apache module. Plesk manages the domain and https, Passenger is configured with a few Apache directives.
 
-The exact interface may differ depending on your Plesk version.
+Requirements:
 
-### Example directory structure
+- SSH access to the server
+- Python 3 including the `venv` module
+- The Passenger module for Apache. Without it, Apache does not know the `Passenger...` directives below.
 
-One possible setup is:
+### Directory structure
+
+The project gets its own folder next to `httpdocs`. Only its `public` subfolder is open to the web:
 
 ```text
 /var/www/vhosts/example.com/
-├── edutools/
+├── edutools/               <- project directory
 │   ├── manage.py
 │   ├── passenger_wsgi.py
 │   ├── requirements.txt
 │   ├── .env
+│   ├── .venv/
+│   ├── db.sqlite3
+│   ├── media/
 │   ├── edutools_site/
-│   ├── edutools_home/
-│   └── public/ (the only directory open to the web!)
-└── httpdocs/
+│   ├── ...
+│   └── public/             <- web root, the only directory open to the web!
+│       └── static/
+└── httpdocs/               (created by Plesk, unused)
 ```
 
-In this example, the Django project is located in:
+> **Important:** The web root must point to the `public` folder, never to the project directory itself. Otherwise `.env` (passwords, secret key) and `db.sqlite3` (all data) could be downloaded from the internet.
 
-```text
-/var/www/vhosts/example.com/edutools
-```
+**Alternative: project directly in `httpdocs`.** This works as well. Use `/var/www/vhosts/example.com/httpdocs` instead of `/var/www/vhosts/example.com/edutools` in all steps and set the web root to `httpdocs/public`. Before cloning, `httpdocs` must be empty (Plesk creates placeholder files there), then use `git clone https://github.com/pyphil/edutools.git httpdocs`. The separate folder is recommended because `httpdocs` is the default web root: if that setting is ever missing or reset, nothing private is exposed.
 
-### Set up the Python application in Plesk
+### Get the source code
 
-In Plesk:
+Connect to the server using SSH. Use the system user of the domain, not `root`, so that the application can write to its own files.
 
-- Open your domain
-- Go to **Python**
-- Enable Python support
-- Set the application root, for example:
-
-```text
-/var/www/vhosts/example.com/edutools
-```
-
-- Set the application startup file to:
-
-```text
-passenger_wsgi.py
-```
-
-- Set the application entry point to:
-
-```text
-application
-```
-
-- Select the Python version you want to use
-- Create or select a virtual environment
-
-### Create `passenger_wsgi.py`
-
-Create a file named `passenger_wsgi.py` in the project root, next to `manage.py`:
-
-```python
-import os
-import sys
-from pathlib import Path
-
-BASE_DIR = Path(__file__).resolve().parent
-
-sys.path.insert(0, str(BASE_DIR))
-
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "edutools_site.settings")
-
-from django.core.wsgi import get_wsgi_application
-
-application = get_wsgi_application()
-```
-
-### Add Plesk Apache settings for passenger
-The "additional directives for https" field should contain:
-
-```env
-PassengerEnabled On
-PassengerAppRoot /full-path-to/httpdocs
-PassengerStartupFile passenger_wsgi.py
-PassengerAppType wsgi
-PassengerPython /full-path-to/.venv/bin/python
+```bash
+cd /var/www/vhosts/example.com
+git clone https://github.com/pyphil/edutools.git edutools
+cd edutools
+mkdir -p public tmp
 ```
 
 ### Create virtual environment and install requirements
 
-Connect to the server using SSH and go to the project directory:
-
 ```bash
-cd /var/www/vhosts/example.com/edutools
-```
-
-Create virtual python environment:
-
-Activate the virtual environment created by Plesk.
-
-```bash
-python -m venv .venv
-```
-
-Activate your environment
-
-```bash
+python3 -m venv .venv
 source .venv/bin/activate
-```
-
-Then install the requirements:
-
-```bash
 pip install -r requirements.txt
 ```
+
+The virtual environment contains absolute paths. If you move the project directory or change the Python version, delete `.venv` and create it again.
 
 ### Configure the `.env` file
 
@@ -372,41 +365,74 @@ python manage.py migrate
 python manage.py collectstatic
 ```
 
+The static files are collected in `public/static` and are available under `/static/`.
+
 If this is a fresh installation, also create an admin user:
 
 ```bash
 python manage.py createsuperuser
 ```
 
-### Serve static files
+### Create `passenger_wsgi.py`
 
-After running:
+Create a file named `passenger_wsgi.py` in the project directory, next to `manage.py`:
 
-```bash
-python manage.py collectstatic
+```python
+import os
+import sys
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+
+sys.path.insert(0, str(BASE_DIR))
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "edutools_site.settings")
+
+from django.core.wsgi import get_wsgi_application
+
+application = get_wsgi_application()
 ```
 
-the collected files will be located in:
+### Set the web root in Plesk
 
-```text
-public/static
+- Open your domain
+- Go to **Hosting Settings** (the exact name depends on your Plesk version)
+- Set the **document root** to `edutools/public`
+
+### Add the Apache directives for Passenger
+
+- Open your domain
+- Go to **Apache & nginx Settings**
+- Add the following to **Additional directives for HTTPS**:
+
+```apache
+PassengerEnabled On
+PassengerAppRoot /var/www/vhosts/example.com/edutools
+PassengerStartupFile passenger_wsgi.py
+PassengerAppType wsgi
+PassengerPython /var/www/vhosts/example.com/edutools/.venv/bin/python
 ```
 
-Make sure your Webroot points to the "public" subfolder.
+`PassengerAppRoot` is the project directory, not the `public` folder. `PassengerPython` must be the virtual environment in which the requirements were installed.
 
+### Check that private files are not accessible
 
-### Restart the Passenger application
-
-After changing code, settings or dependencies, restart the application.
-
-With Passenger this can usually be done by touching a restart file:
+Once the site is running, both commands must print `404` (or `403`), never `200`:
 
 ```bash
-mkdir -p tmp
+curl -s -o /dev/null -w "%{http_code}\n" https://example.com/.env
+curl -s -o /dev/null -w "%{http_code}\n" https://example.com/db.sqlite3
+```
+
+If one of them prints `200`, correct the web root immediately. Then replace the `SECRET_KEY` and all passwords in `.env`.
+
+### Restart the application
+
+After changing code, settings or dependencies, restart the application by touching the restart file:
+
+```bash
 touch tmp/restart.txt
 ```
-
-Alternatively, use the restart button in the Plesk Python application interface if available.
 
 ### Useful maintenance commands
 
