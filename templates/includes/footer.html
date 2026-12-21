@@ -1,0 +1,12 @@
+<footer class="ec-footer">
+  <div>
+    Diese Web-Applikation nutzt ausschließlich Session-Cookies, die zum Betrieb notwendig sind.
+    {% if legal_notice or privacy_policy %}
+      <nav aria-label="Rechtliches">
+        {% if legal_notice %}<a href="{{ legal_notice }}">Impressum</a>{% endif %}
+        {% if privacy_policy %}<a href="{{ privacy_policy }}">Datenschutzerklärung</a>{% endif %}
+      </nav>
+    {% endif %}
+  </div>
+  <div>© 2024–2026 Philipp Lobe · GNU GPLv3 · <a href="https://github.com/pyphil/edutools">github.com/pyphil/edutools</a></div>
+</footer>

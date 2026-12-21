@@ -4,13 +4,16 @@ from pathlib import Path
 from unittest import mock
 
 from django.contrib.auth.models import User
+from django.contrib.staticfiles import finders
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase, override_settings
+from django.urls import reverse
 
 from accounts.models import UserProfile
+from activity.models import ActivitySetting
 from WLANCodesWebApp.models import Config
 
 from .models import DEFAULT_REGISTRATION_MAIL_TEXT, EdutoolsSetting
@@ -246,3 +249,49 @@ class InstitutionMigrationTests(TransactionTestCase):
 		old = apps.get_model("buchungstool_settings", "Setting").objects.get(name="settings")
 		self.assertEqual(old.institution, "Testschule")
 		self.assertEqual(old.logo.name, "logo/test.png")
+
+
+class SharedDesignTests(TestCase):
+	"""Every app uses the shared stylesheet and the one user menu from templates/includes."""
+
+	PAGES = [
+		'/', '/booking/', '/booking/devices/all/', '/wlan-codes/', '/mkr/', '/qrcode_generator/',
+		'/library_manager/', '/appointment/', '/activity/', '/educards/', '/edutools_settings/',
+		'/accounts/change_user/', '/dsb/dsb_admin/',
+	]
+
+	def setUp(self):
+		ActivitySetting.objects.get_or_create(title='Tag der offenen Tür')
+		self.staff = User.objects.create_user('chef', 'chef@example.org', 'pw', is_staff=True)
+		UserProfile.objects.get_or_create(user=self.staff, defaults={'abbr': 'CHE', 'email': 'chef@example.org'})
+
+	def test_shared_stylesheet_exists(self):
+		self.assertIsNotNone(finders.find('css/edutools.css'))
+
+	def test_all_apps_share_stylesheet_viewport_and_user_menu(self):
+		self.client.force_login(self.staff)
+		for url in self.PAGES:
+			with self.subTest(url=url):
+				html = self.client.get(url, follow=True).content.decode()
+				self.assertIn('css/edutools.css', html)
+				self.assertIn('width=device-width, initial-scale=1', html)
+				self.assertEqual(html.count('ec-usermenu-toggle"'), 1)
+				for target in ('change_user', 'userprofiles', 'edutools_settings', 'admin:index'):
+					self.assertIn(f'href="{reverse(target)}"', html)
+				self.assertIn(f'action="{reverse("logout")}"', html)
+
+	def test_administration_links_only_for_staff(self):
+		user = User.objects.create_user('lehrkraft', password='pw')
+		self.client.force_login(user)
+		html = self.client.get('/').content.decode()
+		self.assertIn(f'href="{reverse("change_user")}"', html)
+		self.assertNotIn(f'href="{reverse("userprofiles")}"', html)
+		self.assertNotIn(f'href="{reverse("admin:index")}"', html)
+
+	def test_anonymous_login_link_returns_to_the_page(self):
+		self.assertContains(self.client.get('/mkr/'), f'href="{reverse("login")}?next=/mkr/"')
+
+	def test_student_list_has_no_user_menu(self):
+		response = self.client.get('/userlist/select/', follow=True)
+		self.assertContains(response, 'css/edutools.css')
+		self.assertNotContains(response, 'ec-usermenu')

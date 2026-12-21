@@ -1,29 +1,34 @@
+{# Einheitliches Benutzermenü aller Apps. Optional: app_admin_url + app_admin_label für einen App-eigenen Admin-Link. #}
 {% if user.is_authenticated %}
-  <div class="dropdown d-flex ms-auto">
-    <button class="btn btn-outline-dark dropdown-toggle d-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-      <i class="bi bi-person-circle me-2" style="font-size: 1.2rem;"></i>
-      <span class="align-middle">{% if user.userprofile.abbr %}{{ user.userprofile.abbr }}{% else %}{{ user.username }}{% endif %}</span>
+  <div class="dropdown ec-usermenu">
+    <button class="btn btn-sm btn-light dropdown-toggle ec-usermenu-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Benutzermenü">
+      <span class="ec-avatar" aria-hidden="true">{{ user.first_name|default:user.username|first|upper }}</span>
+      <span class="d-none d-sm-inline">{{ user.userprofile.abbr|default:user.username }}</span>
     </button>
-    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-      <li><a class="dropdown-item text-end" href="/accounts/change_user/"><i class="bi bi-gear"></i> Kontoeinstellungen</a></li>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li class="ec-usermenu-head">
+        <strong>{{ user.get_full_name|default:user.username }}</strong>
+        {% if user.email %}<small>{{ user.email }}</small>{% endif %}
+      </li>
+      <li><hr class="dropdown-divider"></li>
+      <li><a class="dropdown-item" href="{% url 'change_user' %}"><i class="bi bi-person-gear"></i> Kontoeinstellungen</a></li>
       {% if user.is_staff %}
         <li><hr class="dropdown-divider"></li>
-        <li><h6 class="dropdown-header text-end">Administration</h6></li>
-        <li><a class="dropdown-item text-end" href="/userprofiles/">Benutzerprofile</a></li>
-        <li><a class="dropdown-item text-end" href="{% url 'edutools_settings' %}">eduTools Settings</a></li>
-        <li><a class="dropdown-item text-end" href="/admin/">Django Admin</a></li>
+        <li><h6 class="dropdown-header">Administration</h6></li>
+        {% if app_admin_url %}<li><a class="dropdown-item" href="{{ app_admin_url }}"><i class="bi bi-wrench-adjustable"></i> {{ app_admin_label }}</a></li>{% endif %}
+        <li><a class="dropdown-item" href="{% url 'userprofiles' %}"><i class="bi bi-people"></i> Benutzerprofile</a></li>
+        <li><a class="dropdown-item" href="{% url 'edutools_settings' %}"><i class="bi bi-gear"></i> eduTools Settings</a></li>
+        <li><a class="dropdown-item" href="{% url 'admin:index' %}"><i class="bi bi-database-gear"></i> Django Admin</a></li>
       {% endif %}
       <li><hr class="dropdown-divider"></li>
       <li>
         <form method="post" action="{% url 'logout' %}">
           {% csrf_token %}
-          <button type="submit" class="dropdown-item text-end btn btn-link w-100 text-decoration-none">
-            <b><i class="bi bi-box-arrow-right"></i> Logout</b>
-          </button>
+          <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Abmelden</button>
         </form>
       </li>
     </ul>
   </div>
 {% else %}
-  <a href="{% url 'login' %}" class="btn btn-outline-success d-flex ms-auto" type="submit">Login</a>
+  <a class="btn btn-sm btn-ec ec-usermenu" href="{% url 'login' %}{% if '/accounts/' not in request.path %}?next={{ request.get_full_path|urlencode }}{% endif %}"><i class="bi bi-person-circle me-1"></i>Anmelden</a>
 {% endif %}

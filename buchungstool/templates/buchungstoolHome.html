@@ -1,114 +1,118 @@
 {% extends 'buchungstool_base.html' %}
+{% block title %}{{ room_text }}{% endblock title %}
+
 {% block content %}
-
-<style>
-  .custom-width {
-    width: 152px !important;
-  }
-  .ck-editor__editable {
-        min-height: 100px !important;
-  }
-  .alert p {
-    margin: 0;
-    padding: 0;
-  }
-</style>
-
-<div class="container">
-  <h2>{{room_text}}</h2>
+<a class="ec-back" href="{% url 'buchungstoolRooms' %}"><i class="bi bi-arrow-left"></i> Räume &amp; Geräte</a>
+<div class="ec-head">
+  <div class="ec-head-text"><h1>{{ room_text }}</h1></div>
   {% if user.is_staff %}
-  <hr />
-  <form method="post">
-    {% csrf_token %}
-    {{ alert_form.media }}
-    {{ alert_form.as_p }}
-    <button class="btn btn-secondary btn-sm" type="submit" value="alert_save" name="alert_save">Speichern</button>
-  </form>
-  <hr />
+    <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#room-alert-form" aria-expanded="false" aria-controls="room-alert-form"><i class="bi bi-megaphone"></i> Hinweis bearbeiten</button>
   {% endif %}
+</div>
 
-  {% if room_alert %}
-    <div class="alert alert-danger mt-3" role="alert">
-    {{ room_alert|safe }}
+{% if user.is_staff %}
+  <div class="collapse" id="room-alert-form">
+    <form method="post" class="card card-body mb-3 ec-form">
+      {% csrf_token %}
+      {{ alert_form.media }}
+      {{ alert_form.as_p }}
+      <div><button class="btn btn-primary btn-sm" type="submit" value="alert_save" name="alert_save">Speichern</button></div>
+    </form>
+  </div>
+{% endif %}
+
+{% if room_alert %}
+  <div class="alert alert-danger" role="alert">{{ room_alert|safe }}</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-body">
+    <div class="ec-weeknav">
+      <form action="{% url 'buchungstoolHome' room %}">
+        <input type="hidden" name="direction" value="back">
+        <input type="hidden" name="currentdate_nav" value="{{ currentdate }}">
+        <button type="submit" class="btn btn-secondary"><i class="bi bi-chevron-left"></i> <span class="d-none d-md-inline">Vorherige Woche</span><span class="d-md-none">Woche</span></button>
+      </form>
+      <form action="{% url 'buchungstoolHome' room %}" class="ec-weekjump">
+        <input type="date" name="currentdate" class="form-control" value="{{ currentdate }}" aria-label="Springe zu Datum">
+        <button type="submit" class="btn btn-secondary">OK</button>
+      </form>
+      <form action="{% url 'buchungstoolHome' room %}">
+        <input type="hidden" name="direction" value="forward">
+        <input type="hidden" name="currentdate_nav" value="{{ currentdate }}">
+        <button type="submit" class="btn btn-secondary"><span class="d-none d-md-inline">Nächste Woche</span><span class="d-md-none">Woche</span> <i class="bi bi-chevron-right"></i></button>
+      </form>
     </div>
-  {% endif %}
 
-  <div class="card shadow mt-4 mb-4">
-    <div class="card-header">
-      <div class="row align-items-center">
-        <div class="col text-center">
-          <form action="{% url 'buchungstoolHome' room %}" class="mb-2 mt-2">
-            <button type="submit" class="btn btn-secondary text-dark" style="background-color: #ffffff;"><i class="bi bi-calendar2-minus">&ensp;</i>Vorherige Woche</button>
-            <input type="hidden" name="direction" value="back" />
-            <input type="hidden" name="currentdate_nav" value="{{ currentdate }}">
-          </form>
-        </div>
-        <div class="col-6 text-center">
-          <form action="{% url 'buchungstoolHome' room %}" class="mb-2 mt-2">
-            <label for="start">Springe zu:</label>
-            <input type="date" id="start" name="currentdate" class="btn btn-secondary text-dark custom-width" style="background-color: #ffffff;" value="{{ currentdate }}">
-            <input type="submit" value="OK" class="btn btn-secondary text-dark" style="background-color: #ffffff;">
-          </form>
-        </div>
-        <div class="col text-center">
-          <form action="{% url 'buchungstoolHome' room %}" class="mb-2 mt-2">
-            <button type="submit" class="btn btn-secondary text-dark" style="background-color: #ffffff;">Nächste Woche&ensp;<i class="bi bi-calendar2-plus"></i></button>
-            <input type="hidden" name="direction" value="forward" />
-            <input type="hidden" name="currentdate_nav" value="{{ currentdate }}">
-          </form>
-        </div>
-      </div>
+    {# Auf dem Smartphone wird immer nur ein Tag angezeigt #}
+    <div class="ec-days" role="group" aria-label="Tag auswählen">
+      {% for date in dates %}
+        <button type="button" class="ec-day {% if forloop.first %}active{% endif %}" data-day="{{ forloop.counter }}" data-iso="{{ date.isodate }}">{{ date.weekday|slice:":2" }}<small>{{ date.date|slice:":6" }}</small></button>
+      {% endfor %}
     </div>
-    
-    <div class="card-body">
-      <table class="table text-center align-middle">
-        <thead>
-          <tr>
-            <th>Stunde</th>
-            {% for date in dates %}
-              <th>{{ date.weekday }}{{ date.date }}</th>
-            {% endfor %}
-          </tr>
-        </thead>
 
-        <tbody>
+    <table class="ec-week" id="week" data-day="1">
+      <thead>
+        <tr>
+          <th scope="col">Std.</th>
+          {% for date in dates %}
+            <th scope="col" data-iso="{{ date.isodate }}">{{ date.weekday|slice:":2" }}<small>{{ date.date }}</small></th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
         {% for i in range_stunden %}
           <tr>
-            <th>{{ i }}.</th>
+            <th scope="row">{{ i }}.</th>
             {% for text in btncontent %}
               {% if text.std == i %}
-                <form action="{% url 'buchungstoolEntry' room text.id %}">
-                  {% if text.lerngruppe == "frei" %}
-                    <td>
-                      <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-success">{{ text.lerngruppe }}</button>
-                      </div>
-                    </td>
-                  {% else %}
-                    <td>
-                      <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-primary">{% if text.series %}<i class="bi bi-link"></i> {% endif %}<strong>{{ text.krzl }}</strong><br><small>{{ text.lerngruppe }}</small>
-                        </div>
-                      </td>
-                  {% endif %}
-                  <input type="hidden" name="isodate" value="{{ text.date.isodate }}" />
-                  <input type="hidden" name="std" value="{{ text.std }}" />
-                </form>
+                <td>
+                  <a class="ec-slot {% if text.lerngruppe == 'frei' %}is-free{% else %}is-booked{% endif %}" href="{% url 'buchungstoolEntry' room text.id %}?isodate={{ text.date.isodate }}&amp;std={{ text.std }}">
+                    {% if text.lerngruppe == "frei" %}
+                      <span>frei</span>
+                    {% else %}
+                      <span>{% if text.series %}<i class="bi bi-link-45deg" title="Serie"></i> {% endif %}<strong>{{ text.krzl }}</strong></span>
+                      <small>{{ text.lerngruppe }}</small>
+                    {% endif %}
+                  </a>
+                </td>
               {% endif %}
             {% endfor %}
           </tr>
         {% endfor %}
-        </tbody>
-      </table>
-      <form class="mb-0">
-        <div class="form-check form-switch">
-          <input class="form-check-input" type="checkbox" role="switch" name="switch" id="extended_plan" {% if checked %} checked {% endif %} onchange="this.form.submit()">
-          <label class="form-check-label" for="flexSwitchCheckChecked"><small>Zeige 8. - 11. Std.</small></label>
-          <input type="hidden" name="checked" value="{{ checked }}" />
-        </div>
-      </form>
-    </div>
+      </tbody>
+    </table>
+
+    <form class="mt-3 mb-0">
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" role="switch" name="switch" id="extended_plan" {% if checked %}checked{% endif %} onchange="this.form.submit()">
+        <label class="form-check-label small" for="extended_plan">Zeige 8. - 11. Std.</label>
+        <input type="hidden" name="checked" value="{{ checked }}">
+      </div>
+    </form>
   </div>
 </div>
-
 {% endblock content %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var week = document.getElementById('week');
+  var days = Array.from(document.querySelectorAll('.ec-day'));
+  var now = new Date();
+  var today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  document.querySelectorAll('[data-iso="' + today + '"]').forEach(function (el) { el.classList.add('is-today'); });
+
+  function show(button) {
+    week.dataset.day = button.dataset.day;
+    days.forEach(function (d) {
+      d.classList.toggle('active', d === button);
+      d.setAttribute('aria-pressed', d === button);
+    });
+  }
+  days.forEach(function (d) { d.addEventListener('click', function () { show(d); }); });
+  function byDate(iso) { return days.find(function (d) { return d.dataset.iso === iso; }); }
+  show(byDate('{{ currentdate }}') || byDate(today) || days[0]);
+})();
+</script>
+{% endblock extra_js %}

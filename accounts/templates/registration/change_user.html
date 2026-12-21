@@ -1,56 +1,43 @@
-{% extends 'edutools_base.html' %}  
+{% extends 'edutools_base.html' %}
+{% block title %}Kontoeinstellungen{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
+<div class="ec-head"><div class="ec-head-text"><h1>Kontoeinstellungen</h1></div></div>
 
-<form method="post">
-  {% csrf_token %}
-  <div class="row justify-content-center m-0">
-    <div class="card shadow" style="width: 800px;">
-      <div class="card-body">
-        <h4 class="mb-4">Kontoeinstellungen</h4>
-
-            {% if form.errors %} 
-              <div class="alert alert-danger">
-                {% for field in form %} 
-                  {% for error in field.errors %}
-                    <strong>{{ error|escape }}</strong><br>
-                  {% endfor %} 
-                {% endfor %} 
-              </div>
-            {% endif %}
-
-            {% if success %}
-              <div class="alert alert-success">
-                Der Benutzername wurde geändert.
-              </div>
-            {% endif %}
-
-
-            <div class="mb-3">
-              <label class="form-label fw-bold">Kürzel:</label>
-              <input type="text" class="form-control-plaintext bg-light" value="{{ user.userprofile.abbr|default:user.username }}" readonly>
-            </div>
-            <div class="mb-3">
-              <label class="form-label fw-bold">E-Mail:</label>
-              <input type="email" class="form-control-plaintext bg-light" value="{{ user.email }}" readonly>
-            </div>
-
-            <div class="mb-3">
-              <label for="id_username" class="form-label fw-bold">Hier kannst du deinen Benutzernamen ändern:</label>
-              <div class="input-group">
-                <input type="text" name="username" value="{{ form.username.value }}" maxlength="150" autofocus class="form-control" onchange="this.value=this.value.toLowerCase()" required id="id_username">
-                <button type="submit" class="btn btn-primary">Speichern</button>
-              </div>
-            </div>
-
-            <div class="mb-3">
-              <label for="id_username" class="form-label fw-bold">Hier kannst du dein Passwort ändern:</label>
-              <br>
-              <a href="/accounts/password_reset/" class="btn btn-outline-secondary"><i class="bi bi-arrow-right-square">&nbsp;</i> Passwort ändern</a>
-            </div>
-
-      </div>
-    </div>
+{% if form.errors %}
+  <div class="alert alert-danger">
+    {% for field in form %}{% for error in field.errors %}<strong>{{ error|escape }}</strong><br>{% endfor %}{% endfor %}
   </div>
-</form>
+{% endif %}
+{% if success %}
+  <div class="alert alert-success">Der Benutzername wurde geändert.</div>
+{% endif %}
 
+<div class="card mb-4">
+  <div class="card-body">
+    <dl class="ec-facts">
+      <dt>Kürzel</dt><dd>{{ user.userprofile.abbr|default:user.username }}</dd>
+      <dt>E-Mail</dt><dd>{{ user.email }}</dd>
+    </dl>
+    <form method="post">
+      {% csrf_token %}
+      <label for="id_username" class="form-label">Benutzername ändern</label>
+      <div class="input-group">
+        <input type="text" name="username" value="{{ form.username.value }}" maxlength="150" autocapitalize="none" class="form-control" onchange="this.value=this.value.toLowerCase()" required id="id_username">
+        <button type="submit" class="btn btn-primary">Speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="flex-grow-1">
+      <h2 class="mb-1">Passwort</h2>
+      <div class="text-secondary small">Du erhältst einen Link zum Ändern per E-Mail.</div>
+    </div>
+    <a href="{% url 'password_reset' %}" class="btn btn-secondary"><i class="bi bi-key"></i> Passwort ändern</a>
+  </div>
+</div>
 {% endblock content %}

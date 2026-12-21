@@ -1,0 +1,9 @@
+<nav class="ec-appnav" aria-label="Terminbuchung">
+  <div class="ec-appnav-inner">
+    <a class="ec-navlink {% if request.resolver_match.url_name == 'appointment' %}active{% endif %}" href="{% url 'appointment' %}"><i class="bi bi-calendar-check"></i> Terminbuchung</a>
+    <a class="ec-navlink {% if request.resolver_match.url_name == 'create_appointment' %}active{% endif %}" href="{% url 'create_appointment' %}"><i class="bi bi-calendar-plus"></i> Terminerstellung</a>
+    <a class="ec-navlink {% if request.resolver_match.url_name == 'appointment_admin' %}active{% endif %}" href="{% url 'appointment_admin' %}"><i class="bi bi-list-check"></i> Terminverwaltung</a>
+    <a class="ec-navlink {% if request.resolver_match.url_name == 'appointment_email' %}active{% endif %}" href="{% url 'appointment_email' %}"><i class="bi bi-envelope"></i> E-Mail</a>
+    <a class="ec-navlink {% if request.resolver_match.url_name == 'appointment_settings' %}active{% endif %}" href="{% url 'appointment_settings' %}"><i class="bi bi-sliders"></i> Einstellungen</a>
+  </div>
+</nav>

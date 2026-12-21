@@ -1,43 +1,19 @@
-{% extends 'edutools_base.html' %}
-{% block content %}
+{% extends 'appointment_base.html' %}
+{% block title %}Buchung erfolgreich{% endblock title %}
+{% block app_nav %}{% if is_admin %}{% include 'includes/appointment_nav.html' %}{% endif %}{% endblock app_nav %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
 
-{% if is_admin %}
-<div class="container">
-  <div class="card">
-    <div class="card-body">
-      <ul class="nav justify-content-center nav-underline">
-        <li class="nav-item">
-          <a class="nav-link active" aria-current="page" href="{% url 'appointment' %}">Terminbuchung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'create_appointment' %}">Terminerstellung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_admin' %}">Terminverwaltung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_email' %}">E-Mail</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_settings' %}">Einstellungen</a>
-        </li>
-      </ul>
+{% block content %}
+<div class="card">
+  <div class="card-body p-4">
+    <div class="text-center mb-3">
+      <div class="display-5 text-success"><i class="bi bi-check-circle"></i></div>
+      <h1 class="h3 fw-bold">Buchung erfolgreich</h1>
+    </div>
+    <div class="alert alert-success mb-0">
+      Folgende Informationen erhalten Sie ebenfalls per E-Mail:<br><br>
+      {{ text|linebreaksbr|urlize }}
     </div>
   </div>
 </div>
-{% endif %}
-
-  <div class="container mt-5 pb-5">
-    <div class="card">
-      <div class="card-header">
-        <h3>Buchung erfolgreich</h3>
-      </div>
-      <div class="card-body">
-        <div class="alert alert-success">
-          Folgene Informationen erhalten Sie ebenfalls per E-Mail:<br><br>
-          {{ text|linebreaksbr|urlize }}
-        </div>
-      </div>
-    </div>
-  </div>
 {% endblock content %}

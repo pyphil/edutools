@@ -9,6 +9,9 @@ from django.urls import reverse
 
 from edutools_site.file_utils import safe_media_path
 
+from .competences import COMPETENCE_AREAS
+from .models import Fach, Kompetenzkarte
+
 
 class MediaFileTestMixin:
     def setUp(self):
@@ -83,3 +86,40 @@ class MkrFileViewTests(MediaFileTestMixin, TestCase):
         self.assertIn('attachment', response['Content-Disposition'])
         self.assertEqual(b''.join(response.streaming_content), b'downloads')
         self.assertEqual(self.client.get(reverse('download', args=['missing.txt'])).status_code, 404)
+
+
+class OverviewTests(TestCase):
+    def setUp(self):
+        self.fach = Fach.objects.create(fach='Informatik')
+
+    def card(self, kategorie, vorhaben):
+        return Kompetenzkarte.objects.create(
+            kategorie=kategorie, fach=self.fach, jgst='05', vorhaben=vorhaben, info='-', medienkompetenz='-',
+            vorwissen_sus='-', technik='-', medienkenntnisse_lul='-', alle_teil='0', pflicht_empf='0',
+            durchf_planung='0',
+        )
+
+    def test_every_category_is_part_of_the_overview(self):
+        keys = [key for area in COMPETENCE_AREAS for key in area[3]]
+        self.assertEqual(sorted(keys), sorted(key for key, _ in Kompetenzkarte.KATEGORIE_CHOICES))
+
+    def test_every_card_is_shown_once_in_its_category(self):
+        for key, _ in Kompetenzkarte.KATEGORIE_CHOICES:
+            self.card(key, f'Vorhaben-{key}-Ende')
+        response = self.client.get(reverse('mkr_home'))
+        for column in response.context['columns']:
+            for category in column['categories']:
+                self.assertEqual([card.kategorie for card in category['cards']], [category['key']])
+        for key, _ in Kompetenzkarte.KATEGORIE_CHOICES:
+            self.assertContains(response, f'Vorhaben-{key}-Ende', count=1)
+
+    def test_switch_collapses_categories_and_filter_opens_matches(self):
+        self.card('14', 'Passwörter')
+
+        def is_open(query):
+            response = self.client.get(reverse('mkr_home'), query)
+            return [c['key'] for col in response.context['columns'] for c in col['categories'] if c['open']]
+
+        self.assertEqual(is_open({}), ['14'])
+        self.assertEqual(is_open({'switch': 'on'}), [])
+        self.assertEqual(is_open({'switch': 'on', 'fach_filter': 'Informatik'}), ['14'])

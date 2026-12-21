@@ -1,42 +1,35 @@
 {% extends 'library_base.html' %}
+{% block title %}Rückgabeliste{% endblock title %}
+
 {% block content %}
+<a class="ec-back" href="{% url 'inventory' %}{% if request.GET.location %}?location={{ request.GET.location|urlencode }}{% endif %}"><i class="bi bi-arrow-left"></i> Bestand</a>
+<div class="ec-head"><div class="ec-head-text"><h1>Rückgabeliste</h1></div></div>
 
-<div class="row">
-  <div class="col">
-    <h1>Rückgabeliste</h1>
-  </div>
+<div class="card ec-table-card">
+  <table class="table ec-stack">
+    <thead>
+      <tr><th>Vorname</th><th>Nachname</th><th>Klasse</th><th>Buch</th><th>Ausleihdatum</th><th>Rückgabedatum</th><th class="text-end">Aktion</th></tr>
+    </thead>
+    <tbody>
+      {% for item in borrowed_items %}
+        <tr>
+          <td data-label="Vorname">{{ item.first_name }}</td>
+          <td data-label="Nachname">{{ item.surname }}</td>
+          <td data-label="Klasse">{{ item.school_class }}</td>
+          <td data-label="Buch"><strong>{{ item.book.title }}</strong><br><small class="text-secondary">{{ item.book.author }}</small></td>
+          <td data-label="Ausleihe">{{ item.borrowing_date }}</td>
+          <td data-label="Rückgabe">{{ item.return_date }}{% if item.return_overdue %}<br><span class="ec-status is-bad">{{ item.return_overdue }} Tage überfällig</span>{% endif %}</td>
+          <td class="ec-stack-actions text-end">
+            <span class="ec-row-actions">
+              <a href="{% url 'extend_book' item.id %}" class="btn btn-secondary btn-sm"><i class="bi bi-arrow-clockwise"></i> Verlängern</a>
+              <a href="{% url 'return_book' item.id %}" class="btn btn-primary btn-sm"><i class="bi bi-arrow-return-left"></i> Rückgabe</a>
+            </span>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-center text-secondary py-4">Zurzeit ist nichts ausgeliehen.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
-
-<table class="table table-striped">
-  <thead class="table-light">
-    <th>Vorname</th>
-    <th>Nachname</th>
-    <th>Klasse</th>
-    <th>Buch</th>
-    <th>Ausleihdatum</th>
-    <th>Rückgabedatum</th>
-    <th>Aktion</th>
-  </thead>
-  {% for item in borrowed_items %}
-    <tr>
-      <td>{{ item.first_name }}</td>
-      <td>{{ item.surname }}</td>
-      <td>{{ item.school_class }}</td>
-      <td><small>{{ item.book.author }}<br>{{ item.book.title }}</td>
-      <td>{{ item.borrowing_date }}</td>
-      {% if item.return_overdue %}
-        <td><small style="color: red;">{{ item.return_date }}<br>{{ item.return_overdue }} Tage überfällig</small></td>
-      {% else %}
-        <td>{{ item.return_date }}</td>
-      {% endif %}
-        <td class="text-nowrap">
-            <a href="{% url 'extend_book' item.id %}" class="btn btn-warning btn-sm me-2" title="Verlängern"><i class="bi bi-arrow-clockwise"></i> Verlängern</a>
-            <a href="{% url 'return_book' item.id %}" class="btn btn-info btn-sm me-4"><i class="bi bi-building-fill"></i><i class="bi bi-arrow-left-short"></i><i class="bi bi-book"></i></a>
-        </td>
-    </tr>
-  {% endfor %}
-</table>
-
-<a href="javascript:history.back()" class="btn btn-secondary">Zurück</a>
-
 {% endblock content %}

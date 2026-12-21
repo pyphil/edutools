@@ -1,31 +1,23 @@
 {% extends 'library_base.html' %}
+{% block title %}Rückgabe{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-
-<div class="card shadow bg-light mb-4">
+<a class="ec-back" href="javascript:history.back()"><i class="bi bi-arrow-left"></i> Zurück</a>
+<div class="ec-head"><div class="ec-head-text"><h1>Rückgabe</h1></div></div>
+<div class="card">
   <div class="card-body">
-
-    <div class="row mb-4">
-      <div class="col">
-        <h1>Rückgabe
-        </h1>
-      </div>
-
-      <div class="alert alert-light mt-2">
-        <small>
-            <b></em>Autor:in:</b> {{ obj.book.author }}</br>
-            <b></em>Titel:</b> {{ obj.book.title }}</br>
-            <b></em>Signatur/Inventarnummer:</b> {{ obj.book.category_shelfmark.shelfmark }}/{{ obj.book.inventory_number }}
-        </small>
-      </div>
-      <h5 >verliehen an: <b>{{ obj.first_name }} {{ obj.surname }} ({{ obj.school_class }})</b></h5>
-    </div>
-
-    <form method="post">
+    <dl class="ec-facts">
+      <dt>Autor:in</dt><dd>{{ obj.book.author }}</dd>
+      <dt>Titel</dt><dd>{{ obj.book.title }}</dd>
+      <dt>Signatur/Inventarnummer</dt><dd>{{ obj.book.category_shelfmark.shelfmark }}/{{ obj.book.inventory_number }}</dd>
+      <dt>verliehen an</dt><dd><b>{{ obj.first_name }} {{ obj.surname }} ({{ obj.school_class }})</b></dd>
+    </dl>
+    <form method="post" class="ec-actions ec-form-actions">
       {% csrf_token %}
-        <button name="save" class="btn btn-primary" value="obj.id">Jetzt zurückgeben</button>
-        <a href="javascript:history.back()" class="btn btn-secondary">Abbrechen</a>
+      <button name="save" class="btn btn-primary" value="obj.id"><i class="bi bi-arrow-return-left"></i> Jetzt zurückgeben</button>
+      <a href="javascript:history.back()" class="btn btn-secondary">Abbrechen</a>
     </form>
   </div>
 </div>
-
 {% endblock content %}
