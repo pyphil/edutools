@@ -173,6 +173,9 @@ Name and logo of the institution, the links to the legal notice and privacy poli
 of the registration mail (placeholder `#LINK#`) are edited by admins in the user menu under *eduTools Settings*;
 a default mail text is created with the database. Errors while sending mails are logged to the web server error log (or to `LOG_FILE`, if set).
 
+To send mails through Microsoft 365, use OAuth instead of SMTP, see
+[Sending mails with Microsoft 365 (OAuth)](#sending-mails-with-microsoft-365-oauth).
+
 Make sure that:
 
 - `DEBUG` is set to `False`
@@ -269,6 +272,64 @@ python manage.py collectstatic
 ```
 
 Afterwards, restart the application using your hosting environment's restart mechanism.
+
+### Sending mails with Microsoft 365 (OAuth)
+
+Microsoft is phasing out SMTP with user name and password (basic authentication) in Exchange Online. With
+`EMAIL_TRANSPORT=graph`, eduTools sends its mails through the Microsoft Graph API with OAuth 2.0 instead. This only
+needs outgoing HTTPS, no SMTP port and no additional Python packages. All other mail servers work with
+`EMAIL_TRANSPORT=smtp` (default) as before.
+
+**1. Create the sender mailbox.** Create a shared mailbox in the Exchange admin center, e.g. `edutools@example.com`.
+Sent mails are stored in its *Sent Items* folder, including registration links and Wi-Fi codes, so limit who has access to it.
+
+**2. Register the app.** In the [Microsoft Entra admin center](https://entra.microsoft.com), go to *App registrations*
+and create a new registration (single tenant, no redirect URI). Note the *Directory (tenant) ID* and the
+*Application (client) ID*. Under *Certificates & secrets*, create a client secret and copy its *Value* (not the
+*Secret ID*). It is only shown once.
+
+> **Important:** Do not add the application permission `Mail.Send` in Entra. It would allow the app to send mails from
+> **every** mailbox of your organization. Step 3 grants the permission for the sender mailbox only.
+
+**3. Allow the app to send from this mailbox.** Run the following commands in
+[Exchange Online PowerShell](https://learn.microsoft.com/powershell/exchange/connect-to-exchange-online-powershell).
+The *Object ID* is the one shown for the app under *Enterprise applications*, not the one under *App registrations*.
+
+```powershell
+Connect-ExchangeOnline
+New-ServicePrincipal -AppId "<client ID>" -ObjectId "<object ID>" -DisplayName "eduTools"
+New-ManagementScope -Name "eduTools mailbox" -RecipientRestrictionFilter "EmailAddresses -eq 'edutools@example.com'"
+New-ManagementRoleAssignment -App "<client ID>" -Role "Application Mail.Send" -CustomResourceScope "eduTools mailbox"
+```
+
+Check the result: `InScope` must be `True` for the sender mailbox and `False` for any other mailbox.
+
+```powershell
+Test-ServicePrincipalAuthorization -Identity "<client ID>" -Resource "edutools@example.com"
+```
+
+**4. Adjust the `.env` file** and restart the application. The `EMAIL_HOST...` settings are not used.
+
+```env
+EMAIL_TRANSPORT=graph
+MS_GRAPH_TENANT_ID=your-tenant-id
+MS_GRAPH_CLIENT_ID=your-client-id
+MS_GRAPH_CLIENT_SECRET=your-client-secret
+DEFAULT_FROM_EMAIL=edutools@example.com
+```
+
+**5. Send a test mail.** It is sent from `DEFAULT_FROM_EMAIL`; errors are shown directly:
+
+```bash
+python manage.py sendtestemail your-address@example.com
+```
+
+- `ErrorAccessDenied`: the permission from step 3 is missing or not active yet. Changes can take up to 2 hours.
+- `AADSTS7000215`: the client secret is wrong, e.g. the *Secret ID* was copied instead of the *Value*.
+- `AADSTS7000222`: the client secret has expired.
+
+> **Note:** Client secrets expire after 24 months at the latest. Create a new one in time and replace
+> `MS_GRAPH_CLIENT_SECRET`, otherwise eduTools can no longer send mails.
 
 ---
 

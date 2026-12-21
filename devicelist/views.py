@@ -1,3 +1,5 @@
+import logging
+
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -9,6 +11,8 @@ from accounts.models import UserProfile
 from .forms import DevicelistEntryForm, DevicelistEntryFormLoggedIn
 from django.core.mail import send_mail
 from django.db.models import Q
+
+logger = logging.getLogger(__name__)
 
 
 def is_teacher(user):
@@ -302,10 +306,7 @@ def send_support_mail(subject, mail_text, email_to_second):
     sender = get_sender_address()
     if not sender:
         return
-    send_mail(
-        subject,
-        mail_text,
-        sender,
-        recipients,
-        fail_silently=True,
-    )
+    try:
+        send_mail(subject, mail_text, sender, recipients)
+    except Exception:
+        logger.exception("Support mail could not be sent.")
