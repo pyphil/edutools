@@ -1,6 +1,7 @@
 from django.shortcuts import redirect, render, get_object_or_404
 from .models import Booking, Room, Category, FAQ
 from .forms import BookingFormIpad, RoomAlertForm, FAQForm
+from accounts.ownership import can_edit, get_abbr, is_owner
 from userlist.models import Userlist
 from buchungstool_settings.models import Setting
 from devicelist.models import Device, Status
@@ -131,9 +132,41 @@ def eintrag(request, accordion=None, room=None, id=None):
         return redirect('/booking/buchungstool/' + room + "/" + str(id) + '/?accordion="open"#userlist')
 
     room_obj = Room.objects.get(short_name=room)
+    abbr = get_abbr(request.user)
+    # bookings can only be created and changed by their owner, everybody else can take over single dates
+    takeover_context = {}
 
     if id != 0:
-        entry_obj = get_object_or_404(Booking, id=id)
+        entry_obj = get_object_or_404(Booking, id=id, room=room)
+        if not is_owner(request.user, entry_obj.krzl):
+            takeover_error = False
+            if request.POST.get('takeover') and abbr and not getTakeoverBlock(entry_obj):
+                new_lerngruppe = request.POST.get('takeover_lerngruppe', '').strip()[:30]
+                if new_lerngruppe:
+                    takeOver(entry_obj, abbr, new_lerngruppe)
+                    return redirect('/booking/buchungstool/' + room + '/?date=' + str(entry_obj.datum))
+                takeover_error = True
+            takeover_context = {
+                'show_takeover': True,
+                'booking': entry_obj,
+                'abbr': abbr,
+                'takeover_block': getTakeoverBlock(entry_obj),
+                'takeover_error': takeover_error,
+            }
+            if not can_edit(request.user, entry_obj.krzl):
+                rejected = request.method == 'POST' and not request.POST.get('takeover')
+                return render(
+                    request, 'buchungstoolForeignEntry.html',
+                    {
+                        'room': room,
+                        'room_text': room_obj.room + " - " + room_obj.description,
+                        'device_count': room_obj.device_count,
+                        'isodate': str(entry_obj.datum),
+                        'rejected': rejected,
+                        **takeover_context,
+                    },
+                    status=403 if rejected else 200,
+                )
         isodate = str(entry_obj.datum)
         date = entry_obj.datum.strftime('%d.%m.%Y')
         lerngruppe = entry_obj.lerngruppe
@@ -153,7 +186,7 @@ def eintrag(request, accordion=None, room=None, id=None):
         date = datetime.datetime.strptime(isodate, '%Y-%m-%d').strftime('%d.%m.%Y')
         std = request.GET.get('std')
         lerngruppe = ""
-        krzl = ""
+        krzl = abbr
         state = None
         userlist = None
         series_id = None
@@ -205,20 +238,22 @@ def eintrag(request, accordion=None, room=None, id=None):
     alert = False
     blocked_dates = None
 
-    if request.POST.get('save'):
+    new_lerngruppe = request.POST.get('lerngruppe', '').strip()
+
+    if request.POST.get('save') and id == 0 and abbr:
         selected_date = request.POST.get('selection')
         # Prüfen ob Felder leer sind
-        if request.POST.get('lerngruppe') == "" or request.POST.get('krzl') == "" or request.POST.get('lerngruppe') == " " or request.POST.get('krzl') == " ":
+        if new_lerngruppe == "":
             warning = True
         else:
             if selected_date == '0':
                 # Neue Buchung für einen Termin
                 new = Booking.objects.get_or_create(
                     room=room,
-                    lerngruppe=request.POST.get('lerngruppe'),
+                    lerngruppe=new_lerngruppe,
                     datum=isodate,
                     stunde=std,
-                    krzl=request.POST.get('krzl').upper()[:15]
+                    krzl=abbr
                 )
                 return redirect('/booking/buchungstool/' + room + '/?date=' + isodate)
             if selected_date != '0':
@@ -241,11 +276,11 @@ def eintrag(request, accordion=None, room=None, id=None):
                         d = d[2] + "-" + d[1] + "-" + d[0]
                         new = Booking(
                             room=room,
-                            lerngruppe=request.POST.get('lerngruppe'),
+                            lerngruppe=new_lerngruppe,
                             datum=d,
                             stunde=std,
                             series_id=series_id,
-                            krzl=request.POST.get('krzl').upper()[:15]
+                            krzl=abbr
                         )
                         new.save()
                     return redirect('/booking/buchungstool/' + room + '/?date=' + isodate)
@@ -255,25 +290,23 @@ def eintrag(request, accordion=None, room=None, id=None):
 
     update = False
 
-    if request.POST.get('update'):
-        if request.POST.get('lerngruppe') == "" or request.POST.get('krzl') == "" or request.POST.get('lerngruppe') == " " or request.POST.get('krzl') == " ":
+    if request.POST.get('update') and id != 0:
+        if new_lerngruppe == "":
             warning = True
             update = True
         else:
-            entry_obj.lerngruppe = request.POST.get('lerngruppe')
-            entry_obj.krzl = request.POST.get('krzl').upper()[:15]
+            entry_obj.lerngruppe = new_lerngruppe
             entry_obj.save()
             return redirect('/booking/buchungstool/' + room + '/?date=' + isodate)
 
-    if request.POST.get('update_all'):
-        if request.POST.get('lerngruppe') == "" or request.POST.get('krzl') == "" or request.POST.get('lerngruppe') == " " or request.POST.get('krzl') == " ":
+    if request.POST.get('update_all') and series_id:
+        if new_lerngruppe == "":
             warning = True
             update = True
         else:
-            all_obj = Booking.objects.filter(series_id=entry_obj.series_id)
+            all_obj = getSeries(entry_obj)
             for i in all_obj:
-                i.lerngruppe = request.POST.get('lerngruppe')
-                i.krzl = request.POST.get('krzl').upper()[:15]
+                i.lerngruppe = new_lerngruppe
                 i.save()
             return redirect('/booking/buchungstool/' + room + '/?date=' + isodate)
 
@@ -281,7 +314,7 @@ def eintrag(request, accordion=None, room=None, id=None):
         # redirect to home
         return redirect('/booking/buchungstool/' + room + '/?date=' + isodate)
 
-    if request.POST.get('delete'):
+    if request.POST.get('delete') and id != 0:
         context = {
             'date': isodate,
             'lerngruppe': lerngruppe,
@@ -289,12 +322,13 @@ def eintrag(request, accordion=None, room=None, id=None):
             'room': room,
             'buttondate': date,
             'krzl': krzl,
+            'is_owner': is_owner(request.user, krzl),
             'id': id,
         }
         return render(request, 'buchungstoolConfirmation.html', context)
 
-    if request.POST.get('delete_future'):
-        future_obj = Booking.objects.filter(series_id=entry_obj.series_id, datum__gte=entry_obj.datum)
+    if request.POST.get('delete_future') and series_id:
+        future_obj = getSeries(entry_obj).filter(datum__gte=entry_obj.datum)
         series = [i.datum for i in future_obj]
         series = ', '.join(map(str, series))
         context = {
@@ -304,13 +338,14 @@ def eintrag(request, accordion=None, room=None, id=None):
             'room': room,
             'buttondate': date,
             'krzl': krzl,
+            'is_owner': is_owner(request.user, krzl),
             'id': id,
             'series_id': series_id,
             'series': series,
         }
         return render(request, 'buchungstoolConfirmation.html', context)
 
-    if request.POST.get('deleteconfirmed'):
+    if request.POST.get('deleteconfirmed') and id != 0:
         entry_obj.delete()
         delete_userlist_entry = Userlist.objects.filter(
             short_name=room,
@@ -321,8 +356,8 @@ def eintrag(request, accordion=None, room=None, id=None):
             delete_userlist_entry.delete()
         return redirect('/booking/buchungstool/' + room + '/?date=' + isodate)
 
-    if request.POST.get('deleteconfirmed_future'):
-        future_obj = Booking.objects.filter(series_id=entry_obj.series_id, datum__gte=entry_obj.datum)
+    if request.POST.get('deleteconfirmed_future') and series_id:
+        future_obj = getSeries(entry_obj).filter(datum__gte=entry_obj.datum)
         for i in future_obj:
             delete_userlist_entry = Userlist.objects.filter(
                 short_name=i.room,
@@ -383,8 +418,34 @@ def eintrag(request, accordion=None, room=None, id=None):
             'entry_id': id,
             'series_id': series_id,
             'errors': errors,
+            **takeover_context,
         }
     )
+
+
+def getSeries(booking):
+    # single dates of a series that carry another abbreviation belong to somebody else
+    return Booking.objects.filter(series_id=booking.series_id, krzl=booking.krzl)
+
+
+def getTakeoverBlock(booking):
+    """The reason why a booking cannot be taken over, None if it can."""
+    if booking.datum < datetime.date.today():
+        return "Vergangene Termine können nicht übernommen werden."
+    # the entries document who used which device
+    if any(getattr(booking, f'{prefix}_{i:02d}') for prefix in ('iPad', 'pen') for i in range(1, 31)):
+        return "Der Termin kann nicht übernommen werden, weil bereits Schüler*innen in die Nutzerliste eingetragen sind."
+    return None
+
+
+def takeOver(booking, abbr, lerngruppe):
+    # an activated user list still shows the previous learning group
+    Userlist.objects.filter(short_name=booking.room, datum=booking.datum, stunde=booking.stunde).delete()
+    booking.krzl = abbr
+    booking.lerngruppe = lerngruppe
+    # leave the series, otherwise its owner would still change or delete this date
+    booking.series_id = ""
+    booking.save(update_fields=['krzl', 'lerngruppe', 'series_id'])
 
 
 def getWeekCalendar(request, direction=None):
