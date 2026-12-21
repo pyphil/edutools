@@ -194,7 +194,6 @@ def manage(request):
         g['percent'] = round(g['voted'] * 100 / g['total']) if g['total'] else 0
 
     return render(request, 'clubs/manage_overview.html', {
-        'nav': 'overview',
         'setting': setting,
         'settings_form': settings_form,
         'clubs': clubs,
@@ -284,7 +283,6 @@ def manage_students(request):
         students = [s for s in students if s.rank is None]
 
     return render(request, 'clubs/manage_students.html', {
-        'nav': 'students',
         'students': students,
         'clubs': _clubs_with_counts(),
         'groups': sorted_groups(Student.objects.values_list('group', flat=True)),
@@ -325,7 +323,6 @@ def student_edit(request, pk):
             return redirect(back)
 
     return render(request, 'clubs/manage_student_edit.html', {
-        'nav': 'students',
         'student': _decorate([student])[0],
         'form': form,
         'back': back,
@@ -359,7 +356,6 @@ def manage_clubs(request):
     for club in clubs:
         club.form = ClubForm(instance=club, prefix=f'club{club.pk}')
     return render(request, 'clubs/manage_clubs.html', {
-        'nav': 'clubs',
         'clubs': clubs,
         'new_form': new_form,
     })
@@ -389,7 +385,6 @@ def manage_import(request):
 
     created_groups = sorted_groups(s.group for s in result.created) if result else []
     return render(request, 'clubs/manage_import.html', {
-        'nav': 'import',
         'form': form,
         'result': result,
         'created_groups': created_groups,

@@ -9,7 +9,7 @@ class TokenForm(forms.Form):
         label='Dein Wahlcode',
         max_length=20,
         widget=forms.TextInput(attrs={
-            'class': 'form-control form-control-lg text-center font-monospace text-uppercase',
+            'class': 'form-control form-control-lg ec-code-input',
             'placeholder': 'XXXX-XXXX',
             'autocomplete': 'off',
             'autocapitalize': 'characters',

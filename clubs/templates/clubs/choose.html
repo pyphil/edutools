@@ -1,78 +1,80 @@
-{% extends 'edutools_base.html' %}
+{% extends 'clubs/clubs_base.html' %}
+{% block title %}{{ setting.title }}{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-<div class="container" style="max-width: 720px;">
-  {% include 'clubs/_messages.html' %}
-  <div class="card shadow">
-    <div class="card-body p-4">
-      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-        <div>
-          <h2 class="card-title mb-0">{{ setting.title }}</h2>
-          <div class="text-muted">Hallo {{ student.full_name }}{% if student.group %} ({{ student.group }}){% endif %}</div>
-        </div>
-        <form method="post" action="{% url 'clubs:student_logout' %}">
-          {% csrf_token %}
-          <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-arrow-right"></i> Abmelden</button>
-        </form>
-      </div>
+<div class="ec-head">
+  <div class="ec-head-text">
+    <h1>{{ setting.title }}</h1>
+    <p>Hallo {{ student.full_name }}{% if student.group %} ({{ student.group }}){% endif %}</p>
+  </div>
+  <form method="post" action="{% url 'clubs:student_logout' %}" class="ec-actions">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-secondary"><i class="bi bi-box-arrow-right"></i> Abmelden</button>
+  </form>
+</div>
 
-      {% if setting.show_assignment and student.assigned %}
-        <div class="alert alert-success">
-          <i class="bi bi-star-fill"></i> Du wurdest der AG <b>{{ student.assigned.name }}</b> zugeordnet.
-          {% if student.assigned.leader %}<br><small>Leitung: {{ student.assigned.leader }}</small>{% endif %}
-        </div>
-      {% endif %}
+{% if setting.show_assignment and student.assigned %}
+  <div class="alert alert-success">
+    <i class="bi bi-star-fill"></i> Du wurdest der AG <b>{{ student.assigned.name }}</b> zugeordnet.
+    {% if student.assigned.leader %}<br><small>Leitung: {{ student.assigned.leader }}</small>{% endif %}
+  </div>
+{% endif %}
 
-      {% if setting.intro_text %}
-        <div class="mb-3">{{ setting.intro_text|linebreaksbr }}</div>
-      {% endif %}
+{% if setting.intro_text %}
+  <div class="alert alert-info">{{ setting.intro_text|linebreaksbr }}</div>
+{% endif %}
 
-      {% if setting.voting_open %}
-        {% if not clubs %}
-          <div class="alert alert-warning">Es wurden noch keine AGs eingetragen.</div>
-        {% else %}
-          {% if choice %}
-            <div class="alert alert-info small">Du hast bereits gewählt (zuletzt am {{ choice.submitted_at|date:"d.m.Y, H:i" }} Uhr). Du kannst deine Wahl hier ändern.</div>
-          {% endif %}
-          <form method="post" novalidate>
-            {% csrf_token %}
-            {% for error in form.non_field_errors %}
-              <div class="alert alert-danger">{{ error }}</div>
-            {% endfor %}
-            {% for field in form %}
-              <div class="mb-3">
-                <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}{% if not field.field.required %} <span class="fw-normal text-muted">(optional)</span>{% endif %}</label>
-                {{ field }}
-                {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
-              </div>
-            {% endfor %}
-            <button type="submit" class="btn btn-primary btn-lg w-100">Wahl speichern</button>
-          </form>
-        {% endif %}
-      {% else %}
-        <div class="alert alert-secondary"><i class="bi bi-lock"></i> Die Wahl ist geschlossen.</div>
+{% if setting.voting_open %}
+  {% if not clubs %}
+    <div class="ec-empty"><i class="bi bi-grid ec-empty-icon"></i>Es wurden noch keine AGs eingetragen.</div>
+  {% else %}
+    <form method="post" class="card mb-4" novalidate>
+      <div class="card-body">
+        {% csrf_token %}
+        <h2>Deine Wünsche</h2>
         {% if choice %}
-          <h5>Deine Wünsche</h5>
-          <ol>
-            {% for club in choice.wishes %}<li>{{ club.name }}</li>{% endfor %}
-          </ol>
-        {% else %}
-          <p>Du hast keine Wünsche abgegeben.</p>
+          <p class="small text-secondary">Du hast bereits gewählt (zuletzt am {{ choice.submitted_at|date:"d.m.Y, H:i" }} Uhr). Du kannst deine Wahl hier ändern.</p>
         {% endif %}
-      {% endif %}
+        {% for error in form.non_field_errors %}
+          <div class="alert alert-danger">{{ error }}</div>
+        {% endfor %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}{% if not field.field.required %} <span class="fw-normal text-secondary">(optional)</span>{% endif %}</label>
+            {{ field }}
+            {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+        <div class="ec-form-actions mt-4"><button type="submit" class="btn btn-primary btn-lg px-5">Wahl speichern</button></div>
+      </div>
+    </form>
 
-      {% if clubs and setting.voting_open %}
-        <hr class="my-4">
-        <h5>Die AGs im Überblick</h5>
-        <div class="list-group list-group-flush">
-          {% for club in clubs %}
-            <div class="list-group-item px-0">
-              <div class="fw-semibold">{{ club.name }}{% if club.leader %} <span class="fw-normal text-muted small">– {{ club.leader }}</span>{% endif %}</div>
-              {% if club.description %}<div class="small">{{ club.description|linebreaksbr }}</div>{% endif %}
-            </div>
-          {% endfor %}
-        </div>
+    <h2 class="ec-section-title">Die AGs im Überblick</h2>
+    <div class="card">
+      <div class="card-body">
+        {% for club in clubs %}
+          <div class="ec-club-row{% if forloop.first %} pt-0{% endif %}">
+            <div class="fw-bold">{{ club.name }}{% if club.leader %} <span class="fw-normal text-secondary small">– {{ club.leader }}</span>{% endif %}</div>
+            {% if club.description %}<div class="small mt-1">{{ club.description|linebreaksbr }}</div>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+{% else %}
+  <div class="card">
+    <div class="card-body">
+      <h2><i class="bi bi-lock"></i> Die Wahl ist geschlossen.</h2>
+      {% if choice %}
+        <p class="mb-1">Deine Wünsche:</p>
+        <ol class="mb-0">
+          {% for club in choice.wishes %}<li>{{ club.name }}</li>{% endfor %}
+        </ol>
+      {% else %}
+        <p class="mb-0">Du hast keine Wünsche abgegeben.</p>
       {% endif %}
     </div>
   </div>
-</div>
+{% endif %}
 {% endblock content %}
