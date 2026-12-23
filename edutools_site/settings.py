@@ -96,6 +96,7 @@ INSTALLED_APPS = [
     'library_manager',
     'appointment',
     'activity',
+    'clubs',
     'eduCards',
     'dsb',
     'upload',

@@ -1,0 +1,10 @@
+{% with name=request.resolver_match.url_name %}
+<nav class="ec-appnav" aria-label="AG-Wahl Verwaltung">
+  <div class="ec-appnav-inner">
+    <a class="ec-navlink {% if name == 'manage' %}active{% endif %}" href="{% url 'clubs:manage' %}"><i class="bi bi-speedometer2"></i> Übersicht</a>
+    <a class="ec-navlink {% if name == 'manage_students' or name == 'student_edit' %}active{% endif %}" href="{% url 'clubs:manage_students' %}"><i class="bi bi-people"></i> Schüler:innen und Zuordnung</a>
+    <a class="ec-navlink {% if name == 'manage_clubs' %}active{% endif %}" href="{% url 'clubs:manage_clubs' %}"><i class="bi bi-grid"></i> AGs</a>
+    <a class="ec-navlink {% if name == 'import' %}active{% endif %}" href="{% url 'clubs:import' %}"><i class="bi bi-upload"></i> Import</a>
+  </div>
+</nav>
+{% endwith %}

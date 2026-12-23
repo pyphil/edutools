@@ -26,6 +26,8 @@
   {% include 'includes/edutools_app_tile.html' with icon='images/appointment.png' title='Terminbuchung' text='Online-Terminvereinbarung, z.B. für das Anmeldeverfahren.' from='#2dd4bf' to='#0891b2' %}
   {% url 'activity' as url %}
   {% include 'includes/edutools_app_tile.html' with icon='images/activities.png' title='Angebote' text='Buchung und Verwaltung von Angeboten, z.B. zum Tag der offenen Tür.' from='#fb923c' to='#e11d48' %}
+  {% url 'clubs:index' as url %}
+  {% include 'includes/edutools_app_tile.html' with icon='images/clubs.png' title='AG-Wahl' text='Wahl der Arbeitsgemeinschaften per Wahlcode, Zuordnung und Teilnehmerlisten.' from='#a3e635' to='#16a34a' %}
   {% url 'eduCards:cards_page_list' as url %}
   {% include 'includes/edutools_app_tile.html' with icon='images/educards.png' title='eduCards' text='Digitale Pinnwände für Ideen, Material und Ergebnisse – Mitarbeit über QR-Code' from='#6366f1' to='#a855f7' %}
 </div>
