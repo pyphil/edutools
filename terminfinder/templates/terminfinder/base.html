@@ -1,0 +1,6 @@
+{% extends 'edutools_shell.html' %}
+{% block title %}Terminfinder{% endblock title %}
+{% block app_url %}{% url 'terminfinder:poll_list' %}{% endblock app_url %}
+{% block app_icon %}bi-calendar2-check{% endblock app_icon %}
+{% block app_name %}Terminfinder{% endblock app_name %}
+{% block app_nav %}{% if user.is_authenticated %}{% include 'terminfinder/includes/nav.html' %}{% endif %}{% endblock app_nav %}

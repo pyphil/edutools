@@ -1,0 +1,19 @@
+{% extends 'terminfinder/base.html' %}
+{% block title %}Umfrage löschen{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
+{% block content %}
+<div class="ec-head"><div class="ec-head-text"><h1>Umfrage löschen</h1></div></div>
+<div class="card"><div class="card-body">
+  <div class="alert alert-danger">
+    Die Umfrage <b>{{ poll.title }}</b>{% if creator %} von {{ creator }}{% endif %} wird mit
+    {{ poll.answer_count }} Antwort{{ poll.answer_count|pluralize:"en" }} endgültig gelöscht.
+    Das kann nicht rückgängig gemacht werden. Die Teilnehmenden werden nicht benachrichtigt.
+  </div>
+  <form method="post" class="ec-actions ec-form-actions">
+    {% csrf_token %}
+    <button class="btn btn-danger">Endgültig löschen</button>
+    <a href="{{ cancel_url }}" class="btn btn-secondary">Abbrechen</a>
+  </form>
+</div></div>
+{% endblock content %}

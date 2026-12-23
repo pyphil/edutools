@@ -1,0 +1,51 @@
+{# Ergebnistabelle: eine Zeile pro Person, eine Spalte pro Termin. Erwartet results, poll, optional is_manager. #}
+{% if results.rows %}
+<div class="ec-poll-scroll" tabindex="0" role="region" aria-label="Ergebnisse">
+  <table class="ec-poll-table">
+    <thead>
+      <tr>
+        <th scope="col"><span class="visually-hidden">Name</span></th>
+        {% for column in results.columns %}
+          <th scope="col" class="{% if column.option.pk == poll.final_option_id %}is-final{% elif column.best %}is-best{% endif %}">
+            <span>{{ column.option.date|date:"D" }}</span>
+            <b>{{ column.option.date|date:"d.m." }}</b>
+            <span>{{ column.option.time_label }}</span>
+          </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in results.rows %}
+        <tr>
+          <th scope="row">
+            <span class="ec-poll-name">{{ row.participant.name }}
+              {% if is_manager %}
+                <button type="button" class="ec-icon-btn ec-noprint" data-bs-toggle="modal" data-bs-target="#delete-participant" data-name="{{ row.participant.name }}" data-url="{% url 'terminfinder:delete_participant' poll.pk row.participant.pk %}" title="Antwort entfernen" aria-label="Antwort von {{ row.participant.name }} entfernen"><i class="bi bi-x-lg"></i></button>
+              {% endif %}
+            </span>
+            {% if row.participant.comment %}<small>{{ row.participant.comment }}</small>{% endif %}
+          </th>
+          {% for cell in row.cells %}
+            <td class="is-{{ cell.value|default:'open' }}">
+              {% if cell.value == 'yes' %}<i class="bi bi-check-lg" aria-hidden="true"></i><span class="visually-hidden">Ja</span>
+              {% elif cell.value == 'maybe' %}<b aria-hidden="true">?</b><span class="visually-hidden">Vielleicht</span>
+              {% elif cell.value == 'no' %}<i class="bi bi-x" aria-hidden="true"></i><span class="visually-hidden">Nein</span>
+              {% else %}<span title="Dieser Termin wurde erst nach der Antwort ergänzt">–</span>{% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row">Ja{% if poll.allow_maybe %} <small>(+ Vielleicht)</small>{% endif %}</th>
+        {% for column in results.columns %}
+          <td class="{% if column.option.pk == poll.final_option_id %}is-final{% elif column.best %}is-best{% endif %}"><b>{{ column.yes }}</b>{% if column.maybe %} <small>(+{{ column.maybe }})</small>{% endif %}</td>
+        {% endfor %}
+      </tr>
+    </tfoot>
+  </table>
+</div>
+{% else %}
+  <p class="text-secondary mb-0">Es hat noch niemand abgestimmt.</p>
+{% endif %}

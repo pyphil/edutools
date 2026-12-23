@@ -20,6 +20,7 @@
 - **Library Manager:** A simple school library management system including a function to borrow books from the library.
 - **QR Code Generator** with management of the generated codes
 - **Appointment:** Enables parents to book an appointment, e.g. for the school's registration procedure, while school staff can manage the appointments and print lists in the backend.
+- **Terminfinder:** Finds a date for meetings. Teachers suggest lessons, times or whole days, colleagues vote with their account and parents or guests by link or QR code without an account. Includes invitations and reminders by e-mail and a calendar file for the final date. Polls are deleted automatically 30 days after the last suggested date.
 - **Activity:** Enables parents to book different kind of activities, e.g. to organize the Open Day.
 - **Digital notice board** also displaying the school's substitute teacher schedule
 
@@ -41,6 +42,7 @@
 - **Library Manager:** Eine einfache Schulbibliotheksverwaltung inklusive Ausleihfunktion.
 - **QR-Code Generator** mit Verwaltung der generierten Codes
 - **Termin:** Ermöglicht es den Eltern, einen Termin zu buchen, z. B. für das Anmeldeverfahren der Schule, während das Schulpersonal die Termine verwalten und Listen im Backend drucken kann.
+- **Terminfinder:** Findet einen gemeinsamen Termin. Lehrkräfte schlagen Unterrichtsstunden, Uhrzeiten oder ganze Tage vor, das Kollegium stimmt mit eigenem Konto ab, Eltern und Gäste per Link oder QR-Code ohne Konto. Mit Einladungen und Erinnerungen per E-Mail und Kalenderdatei für den finalen Termin. Umfragen werden 30 Tage nach dem letzten vorgeschlagenen Termin automatisch gelöscht.
 - **Aktivität:** Ermöglicht es den Eltern, verschiedene Arten von Aktivitäten zu buchen, z.B. für den Tag der offenen Tür.
 - **Digitales Schwarzes Brett** mit Vertretungsplanansicht
 
@@ -172,6 +174,10 @@ updating an older installation, `python manage.py migrate` shows the addresses u
 Name and logo of the institution, the links to the legal notice and privacy policy, the login hint and the text
 of the registration mail (placeholder `#LINK#`) are edited by admins in the user menu under *eduTools Settings*;
 a default mail text is created with the database. Errors while sending mails are logged to the web server error log (or to `LOG_FILE`, if set).
+
+The Terminfinder deletes expired polls by itself, once a day when somebody opens the start page or the Terminfinder.
+No cron job is needed. If polls have to be deleted on time even when nobody uses eduTools (e.g. during the holidays),
+run `python manage.py delete_expired_polls` daily.
 
 Make sure that:
 
