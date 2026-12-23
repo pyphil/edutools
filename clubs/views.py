@@ -139,6 +139,20 @@ def _decorate(students):
     return students
 
 
+def _safe_next(request, fallback):
+    target = request.GET.get('next')
+    if target and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()},
+                                                  require_https=request.is_secure()):
+        return target
+    return fallback
+
+
+def _redirect_with_query(request, url):
+    """Redirect to one of our own pages and keep the current filters."""
+    query = request.GET.urlencode()
+    return redirect(f'{url}?{query}' if query else url)
+
+
 def _filter_group(students, group):
     if not group:
         return students
@@ -239,7 +253,7 @@ def manage_students(request):
                 messages.success(request, f'{student.full_name} angelegt. Wahlcode: {student.display_token}')
             else:
                 messages.error(request, 'Bitte Vor- und Nachnamen angeben.')
-            return redirect(request.get_full_path())
+            return _redirect_with_query(request, reverse('clubs:manage_students'))
 
         if 'save_assignments' in request.POST:
             valid_clubs = set(Club.objects.values_list('id', flat=True))
@@ -262,7 +276,7 @@ def manage_students(request):
                     changed.append(student)
             Student.objects.bulk_update(changed, ['assigned'])
             messages.success(request, f'{len(changed)} Zuordnung(en) geändert.')
-            return redirect(request.get_full_path())
+            return _redirect_with_query(request, reverse('clubs:manage_students'))
 
     group = request.GET.get('klasse', '')
     club_filter = request.GET.get('ag', '')
@@ -304,9 +318,7 @@ def manage_students(request):
 def student_edit(request, pk):
     student = get_object_or_404(_student_queryset(), pk=pk)
     form = StudentForm(instance=student)
-    back = request.GET.get('next') or reverse('clubs:manage_students')
-    if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
-        back = reverse('clubs:manage_students')
+    back = _safe_next(request, reverse('clubs:manage_students'))
 
     if request.method == 'POST':
         if 'delete' in request.POST:
@@ -318,11 +330,11 @@ def student_edit(request, pk):
             student.regenerate_token()
             messages.success(request, f'Neuer Wahlcode für {student.full_name}: {student.display_token}. '
                                       'Der alte Code ist ungültig.')
-            return redirect(request.get_full_path())
+            return _redirect_with_query(request, reverse('clubs:student_edit', args=[student.pk]))
         if 'reset_choice' in request.POST:
             ClubChoice.objects.filter(student=student).delete()
             messages.success(request, f'Die Wahl von {student.full_name} wurde zurückgesetzt.')
-            return redirect(request.get_full_path())
+            return _redirect_with_query(request, reverse('clubs:student_edit', args=[student.pk]))
         form = StudentForm(request.POST, instance=student)
         if form.is_valid():
             form.save()
