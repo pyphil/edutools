@@ -1,3 +1,5 @@
+from unittest import mock
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -122,6 +124,36 @@ class StudentFlowTests(TestCase):
         self.client.post(reverse('clubs:choose'), {'choice1': c1.pk, 'choice2': c2.pk, 'choice3': c3.pk})
         self.assertFalse(ClubChoice.objects.exists())
 
+    def test_no_teacher_login_button_for_students(self):
+        login_link = f'href="{reverse("login")}'
+        self.assertNotContains(self.client.get(reverse('clubs:index')), login_link)
+        self._login()
+        self.assertNotContains(self.client.get(reverse('clubs:choose')), login_link)
+        # other apps keep it
+        self.assertContains(self.client.get(reverse('edutools_home')), login_link)
+
+    def test_new_code_ends_open_session(self):
+        self._login()
+        self.assertEqual(self.client.get(reverse('clubs:choose')).status_code, 200)
+        self.student.regenerate_token()
+        self.assertRedirects(self.client.get(reverse('clubs:choose')), reverse('clubs:index'))
+        self.assertNotContains(self.client.get(reverse('clubs:index')), self.student.full_name)
+
+    def test_vote_survives_parallel_submit(self):
+        self._login()
+        c1, c2, c3 = self.clubs
+
+        def first_submit_wins(student):
+            # the other request saves right after this one looked for an existing choice
+            ClubChoice.objects.create(student=student, choice1=c3, choice2=c2, choice3=c1)
+            return None
+
+        with mock.patch.object(Student, 'get_choice', autospec=True, side_effect=first_submit_wins):
+            response = self.client.post(
+                reverse('clubs:choose'), {'choice1': c1.pk, 'choice2': c2.pk, 'choice3': c3.pk})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(ClubChoice.objects.get().choice1, c1)
+
 
 class ManagementTests(TestCase):
     def setUp(self):
@@ -131,8 +163,39 @@ class ManagementTests(TestCase):
 
     def test_non_admin_has_no_access(self):
         self.client.force_login(get_user_model().objects.create_user('other', password='x'))
-        response = self.client.get(reverse('clubs:manage'))
-        self.assertEqual(response.status_code, 302)
+        student = Student.objects.create(last_name='A', first_name='B', group='5a')
+        urls = [reverse(f'clubs:{name}') for name in (
+            'manage', 'manage_students', 'manage_clubs', 'import', 'print_codes', 'print_by_club', 'print_by_group')]
+        urls.append(reverse('clubs:student_edit', args=[student.pk]))
+        for url in urls:
+            for method in (self.client.get, self.client.post):
+                response = method(url)
+                self.assertEqual(response.status_code, 302, url)
+                self.assertTrue(response.url.startswith(reverse('login')), url)
+
+    def test_admin_sees_management_button_and_user_menu(self):
+        response = self.client.get(reverse('clubs:index'))
+        self.assertContains(response, reverse('clubs:manage'))
+        self.assertContains(response, 'ec-usermenu-toggle')
+
+    def test_back_link_stays_on_this_site(self):
+        student = Student.objects.create(last_name='A', first_name='B', group='5a')
+        url = reverse('clubs:student_edit', args=[student.pk])
+        data = {'save': '1', 'last_name': 'A', 'first_name': 'B', 'group': '5a'}
+        for target in ('//example.org/', 'https://example.org/', '/\\example.org/'):
+            response = self.client.post(f'{url}?next={target}', data)
+            self.assertRedirects(response, reverse('clubs:manage_students'))
+        target = reverse('clubs:manage_students') + '?klasse=5a'
+        self.assertRedirects(self.client.post(f'{url}?next={target}', data), target)
+
+    def test_filter_students_without_class(self):
+        Student.objects.create(last_name='Mitklasse', first_name='A', group='5a')
+        Student.objects.create(last_name='Ohneklasse', first_name='B')
+        self.assertContains(self.client.get(reverse('clubs:manage')), '?klasse=none')
+        for name in ('manage_students', 'print_codes', 'print_by_group'):
+            response = self.client.get(reverse(f'clubs:{name}') + '?klasse=none')
+            self.assertContains(response, 'Ohneklasse')
+            self.assertNotContains(response, 'Mitklasse')
 
     def test_import_keeps_existing_codes(self):
         existing = Student.objects.create(last_name='Muster', first_name='Max', group='7a')

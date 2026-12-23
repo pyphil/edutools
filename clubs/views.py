@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_POST
 from django_ratelimit.decorators import ratelimit
@@ -17,7 +18,10 @@ from .models import Club, ClubChoice, ClubSetting, Student
 from .services import (auto_assign, decode_upload, group_sort_key,
                        import_students, sorted_groups, student_sort_key)
 
-SESSION_KEY = 'clubs_student_id'
+SESSION_KEY = 'clubs_token'
+
+# Filter value for students without a class ('' means all classes)
+NO_GROUP = 'none'
 
 
 def is_clubs_admin(user):
@@ -33,10 +37,11 @@ def clubs_admin_required(view):
 # ---------------------------------------------------------------------------
 
 def _session_student(request):
-    student_id = request.session.get(SESSION_KEY)
-    if not student_id:
+    # The session holds the Wahlcode, not the id: a replaced code also ends sessions opened with it.
+    token = request.session.get(SESSION_KEY)
+    if not token:
         return None
-    return Student.objects.filter(pk=student_id).select_related('assigned').first()
+    return Student.objects.filter(token=token).select_related('assigned').first()
 
 
 @ratelimit(key='ip', rate='120/m', method='POST', block=True)
@@ -45,7 +50,7 @@ def index(request):
     if request.method == 'POST':
         form = TokenForm(request.POST)
         if form.is_valid():
-            request.session[SESSION_KEY] = form.student.pk
+            request.session[SESSION_KEY] = form.student.token
             return redirect('clubs:choose')
     else:
         form = TokenForm(initial={'code': request.GET.get('code', '')})
@@ -71,12 +76,10 @@ def choose(request):
             return redirect('clubs:choose')
         form = ChoiceForm(request.POST, clubs=clubs)
         if form.is_valid():
-            if choice is None:
-                choice = ClubChoice(student=student)
-            choice.choice1 = form.cleaned_data.get('choice1')
-            choice.choice2 = form.cleaned_data.get('choice2')
-            choice.choice3 = form.cleaned_data.get('choice3')
-            choice.save()
+            # update_or_create also copes with a double click on the save button
+            ClubChoice.objects.update_or_create(student=student, defaults={
+                f'choice{i}': form.cleaned_data.get(f'choice{i}') for i in range(1, 4)
+            })
             messages.success(request, 'Deine Wahl wurde gespeichert. Du kannst sie bis zum Ende der Wahl noch ändern.')
             return redirect('clubs:choose')
     else:
@@ -134,6 +137,12 @@ def _decorate(students):
         s.has_voted = choice is not None
         s.rank = s.assigned_rank()
     return students
+
+
+def _filter_group(students, group):
+    if not group:
+        return students
+    return students.filter(group='' if group == NO_GROUP else group)
 
 
 def _student_queryset():
@@ -260,12 +269,10 @@ def manage_students(request):
     status = request.GET.get('status', '')
     query = request.GET.get('q', '').strip()
 
-    students = _student_queryset()
-    if group:
-        students = students.filter(group=group)
+    students = _filter_group(_student_queryset(), group)
     if club_filter == 'none':
         students = students.filter(assigned__isnull=True)
-    elif club_filter.isdigit():
+    elif club_filter.isdecimal():
         students = students.filter(assigned_id=int(club_filter))
     if status == 'not_voted':
         students = students.filter(choice__isnull=True)
@@ -298,7 +305,7 @@ def student_edit(request, pk):
     student = get_object_or_404(_student_queryset(), pk=pk)
     form = StudentForm(instance=student)
     back = request.GET.get('next') or reverse('clubs:manage_students')
-    if not back.startswith('/'):
+    if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         back = reverse('clubs:manage_students')
 
     if request.method == 'POST':
@@ -415,10 +422,7 @@ def _print_context(request, **extra):
 def print_codes(request):
     group = request.GET.get('klasse', '')
     with_qr = request.GET.get('qr', '1') != '0'
-    students = Student.objects.all()
-    if group:
-        students = students.filter(group=group)
-    students = sorted(students, key=student_sort_key)
+    students = sorted(_filter_group(Student.objects.all(), group), key=student_sort_key)
     base_url = request.build_absolute_uri(reverse('clubs:index'))
     for s in students:
         s.url = f'{base_url}?code={s.display_token}'
@@ -437,7 +441,7 @@ def print_codes(request):
 def print_by_club(request):
     club_filter = request.GET.get('ag', '')
     clubs = _clubs_with_counts()
-    if club_filter.isdigit():
+    if club_filter.isdecimal():
         clubs = [c for c in clubs if c.pk == int(club_filter)]
     members = {}
     for s in _decorate(list(_student_queryset().filter(assigned__isnull=False))):
@@ -453,9 +457,7 @@ def print_by_club(request):
 @clubs_admin_required
 def print_by_group(request):
     group = request.GET.get('klasse', '')
-    students = _student_queryset()
-    if group:
-        students = students.filter(group=group)
+    students = _filter_group(_student_queryset(), group)
     sections = OrderedDict()
     for s in _decorate(sorted(students, key=student_sort_key)):
         sections.setdefault(s.group, []).append(s)

@@ -16,7 +16,7 @@ GROUP_HEADERS = {'klasse', 'lerngruppe', 'kurs', 'class', 'group', 'stufe'}
 
 def group_sort_key(group):
     """Natural sort for class names: 5a < 6b < 10a < EF < Q1."""
-    return [int(part) if part.isdigit() else part.casefold() for part in re.split(r'(\d+)', group or '')]
+    return [int(part) if part.isdecimal() else part.casefold() for part in re.split(r'(\d+)', group or '')]
 
 
 def student_sort_key(student):

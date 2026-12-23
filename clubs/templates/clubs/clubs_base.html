@@ -9,6 +9,8 @@
     <a href="{% url 'clubs:manage' %}" class="btn btn-sm btn-light" title="Verwaltung" aria-label="Verwaltung"><i class="bi bi-gear-fill"></i><span class="d-none d-sm-inline ms-1">Verwaltung</span></a>
   {% endif %}
 {% endblock app_actions %}
+{# "Anmelden" ist nur das Lehrer-Login. Schüler:innen nutzen den Wahlcode, deshalb erscheint das Menü erst nach dem Login. #}
+{% block user_menu %}{% if user.is_authenticated %}{{ block.super }}{% endif %}{% endblock user_menu %}
 {% block app_head %}
 <style>
   .ec-code-input { font-size: 1.6rem; letter-spacing: .15em; text-align: center; font-family: var(--bs-font-monospace); text-transform: uppercase; }

@@ -34,7 +34,7 @@
       <label class="form-label" for="f-klasse">Klasse</label>
       <select name="klasse" id="f-klasse" class="form-select" onchange="this.form.submit()">
         <option value="">alle</option>
-        {% for g in groups %}<option value="{{ g }}" {% if g == current.klasse %}selected{% endif %}>{{ g|default:"(ohne)" }}</option>{% endfor %}
+        {% for g in groups %}<option value="{{ g|default:"none" }}" {% if g|default:"none" == current.klasse %}selected{% endif %}>{{ g|default:"(ohne)" }}</option>{% endfor %}
       </select>
     </div>
     <div>

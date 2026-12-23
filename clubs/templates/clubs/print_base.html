@@ -32,7 +32,7 @@
         {% block filters %}
         <select name="klasse" class="form-select form-select-sm" onchange="this.form.submit()">
           <option value="">alle Klassen</option>
-          {% for g in groups %}<option value="{{ g }}" {% if g == current_group %}selected{% endif %}>{{ g|default:"(ohne Klasse)" }}</option>{% endfor %}
+          {% for g in groups %}<option value="{{ g|default:"none" }}" {% if g|default:"none" == current_group %}selected{% endif %}>{{ g|default:"(ohne Klasse)" }}</option>{% endfor %}
         </select>
         {% endblock %}
       </form>

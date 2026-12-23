@@ -1,5 +1,5 @@
 {% extends 'clubs/print_base.html' %}
-{% block title %}Wahlcodes{% if current_group %} {{ current_group }}{% endif %}{% endblock %}
+{% block title %}Wahlcodes{% if current_group and current_group != "none" %} {{ current_group }}{% endif %}{% endblock %}
 {% block heading %}Code-Zettel{% endblock %}
 {% block style %}
   .slips { display: grid; grid-template-columns: 1fr 1fr; }

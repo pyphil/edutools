@@ -70,6 +70,7 @@
   Die automatische Zuordnung verteilt zuerst alle nach dem 1. Wunsch, dann die Übrigen nach dem 2. und 3. Wunsch –
   innerhalb jeder Runde in zufälliger Reihenfolge und nur bis zur maximalen Gruppengröße.
   Bereits zugeordnete Schüler:innen bleiben unverändert, solange das Häkchen nicht gesetzt ist.
+  Zuordnungen von Schüler:innen ohne abgegebene Wahl bleiben immer erhalten.
 </p>
 
 {% if clubs %}
@@ -130,15 +131,15 @@
         <tbody>
         {% for g in groups %}
           <tr>
-            <td class="ec-stack-title"><a class="text-reset" href="{% url 'clubs:manage_students' %}?klasse={{ g.group|urlencode }}">{{ g.group|default:"(ohne Klasse)" }}</a></td>
+            <td class="ec-stack-title"><a class="text-reset" href="{% url 'clubs:manage_students' %}?klasse={{ g.group|default:"none"|urlencode }}">{{ g.group|default:"(ohne Klasse)" }}</a></td>
             <td data-label="SuS" class="text-lg-end">{{ g.total }}</td>
             <td data-label="gewählt" class="text-lg-end">{{ g.voted }}</td>
             <td data-label="zugeordnet" class="text-lg-end">{{ g.assigned }}</td>
             <td data-label="Beteiligung" class="ec-meter"><div class="progress" role="progressbar" aria-label="Beteiligung {{ g.group }}" aria-valuenow="{{ g.percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar {% if g.percent == 100 %}bg-success{% else %}bg-primary{% endif %}" style="width: {{ g.percent }}%"></div></div></td>
             <td class="ec-stack-actions text-end">
               <span class="ec-row-actions">
-                <a class="btn btn-sm btn-secondary" href="{% url 'clubs:print_codes' %}?klasse={{ g.group|urlencode }}" target="_blank" title="Code-Zettel drucken" aria-label="Code-Zettel {{ g.group }} drucken"><i class="bi bi-qr-code"></i></a>
-                <a class="btn btn-sm btn-secondary" href="{% url 'clubs:print_by_group' %}?klasse={{ g.group|urlencode }}" target="_blank" title="Klassenliste drucken" aria-label="Klassenliste {{ g.group }} drucken"><i class="bi bi-printer"></i></a>
+                <a class="btn btn-sm btn-secondary" href="{% url 'clubs:print_codes' %}?klasse={{ g.group|default:"none"|urlencode }}" target="_blank" title="Code-Zettel drucken" aria-label="Code-Zettel {{ g.group }} drucken"><i class="bi bi-qr-code"></i></a>
+                <a class="btn btn-sm btn-secondary" href="{% url 'clubs:print_by_group' %}?klasse={{ g.group|default:"none"|urlencode }}" target="_blank" title="Klassenliste drucken" aria-label="Klassenliste {{ g.group }} drucken"><i class="bi bi-printer"></i></a>
               </span>
             </td>
           </tr>

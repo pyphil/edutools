@@ -21,6 +21,7 @@
 - **QR Code Generator** with management of the generated codes
 - **Appointment:** Enables parents to book an appointment, e.g. for the school's registration procedure, while school staff can manage the appointments and print lists in the backend.
 - **Activity:** Enables parents to book different kind of activities, e.g. to organize the Open Day.
+- **AG-Wahl (club election):** Students choose their first, second and third wish for the school's clubs with a personal code, without an account. Staff import the class lists, print the codes as slips with QR codes, let *eduTools* assign the students by wish and maximum group size, adjust the result by hand and print the lists by club or class. Admins (staff status) and members of the group `clubs_admin` manage the election; create this group in the Django admin.
 - **Digital notice board** also displaying the school's substitute teacher schedule
 
 *eduTools* includes self-registration for teachers based on their school email addresses. All applications share one design and work on computers, tablets and phones.
@@ -42,6 +43,7 @@
 - **QR-Code Generator** mit Verwaltung der generierten Codes
 - **Termin:** Ermöglicht es den Eltern, einen Termin zu buchen, z. B. für das Anmeldeverfahren der Schule, während das Schulpersonal die Termine verwalten und Listen im Backend drucken kann.
 - **Aktivität:** Ermöglicht es den Eltern, verschiedene Arten von Aktivitäten zu buchen, z.B. für den Tag der offenen Tür.
+- **AG-Wahl:** Schüler:innen geben mit einem persönlichen Wahlcode ohne eigenes Konto ihren Erst-, Zweit- und Drittwunsch für die Arbeitsgemeinschaften ab. Das Kollegium importiert die Klassenlisten, druckt die Codes als Zettel mit QR-Code, lässt nach Wünschen und maximaler Gruppengröße automatisch zuordnen, passt das Ergebnis von Hand an und druckt Listen nach AG oder Klasse. Verwalten können die Wahl Admins (Mitarbeiter-Status) und Mitglieder der Gruppe `clubs_admin`, die im Django-Admin angelegt wird.
 - **Digitales Schwarzes Brett** mit Vertretungsplanansicht
 
 *eduTools* enthält eine Selbstregistrierung für Lehrkräfte basierend auf deren Dienst-E-Mail-Adressen. Alle Anwendungen haben ein einheitliches Design und funktionieren auf Computer, Tablet und Smartphone.
