@@ -150,7 +150,7 @@ def _safe_next(request, fallback):
 def _redirect_with_query(request, url):
     """Redirect to one of our own pages and keep the current filters."""
     query = request.GET.urlencode()
-    return redirect(f'{url}?{query}' if query else url)
+    return redirect(url + '?' + query if query else url)
 
 
 def _filter_group(students, group):
