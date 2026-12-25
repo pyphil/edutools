@@ -12,17 +12,23 @@ class ActivityBlock(models.Model):
     def __str__(self):
         return self.name
 
+    class Meta:
+        ordering = ['order', 'id']
+
 
 class Activity(models.Model):
-    name = models.CharField(max_length=200)
+    """Angebotskombination: zwei Angebote, die ein Kind nacheinander besucht."""
+    offer_1 = models.CharField('Angebot 1', max_length=200)
+    # leer nur bei übernommenen Einträgen, die sich nicht eindeutig auftrennen ließen
+    offer_2 = models.CharField('Angebot 2', max_length=200, blank=True)
     order = models.PositiveIntegerField(default=0, help_text="Order of this activity")
 
     def __str__(self):
-        return self.name
+        return ' & '.join(offer for offer in (self.offer_1, self.offer_2) if offer)
 
     class Meta:
         verbose_name_plural = 'Activities'
-        ordering = ['order', 'name']
+        ordering = ['order', 'offer_1']
 
 
 class BookedActivity(models.Model):

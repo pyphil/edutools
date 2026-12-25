@@ -1,8 +1,14 @@
+from django.contrib import messages
+from django.db.models import Count, ProtectedError, Q
 from django.shortcuts import render, redirect, get_object_or_404
 from .models import Activity, ActivityBlock, BookedActivity, ActivitySetting
 from .forms import ActivityBlockForm, ActivityForm, ActivitySettingForm
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.urls import reverse
+
+
+# Plätze je Angebotskombination und Block
+MAX_BOOKINGS = 5
 
 
 def is_activity_admin(user):
@@ -34,7 +40,7 @@ def activity(request):
         count = BookedActivity.objects.filter(
             block=selected_block, activity=selected_activity
         ).count()
-        if count <= 5 and not exists:
+        if count < MAX_BOOKINGS and not exists:
             alert_exists = False
             booking = BookedActivity.objects.create(
                 block=selected_block,
@@ -49,23 +55,18 @@ def activity(request):
         else:
             alert_full = selected_activity
 
-    activities = Activity.objects.all()
-    activity_list = []
-    for activity in activities:
-        count = BookedActivity.objects.filter(
-            block=current_block_id, activity=activity
-        ).count()
-        if count >= 5:
-            activity_list.append((activity.name + " & ausgebucht").split("&"))
-        else:
-            activity_list.append((activity.name + "&" + str(activity.id)).split("&"))
+    activities = Activity.objects.annotate(
+        bookings=Count("bookedactivity", filter=Q(bookedactivity__block=current_block_id))
+    )
+    for item in activities:
+        item.is_full = item.bookings >= MAX_BOOKINGS
 
     return render(
         request,
         "activity.html",
         {
             "title": title,
-            "activities": activity_list,
+            "activities": activities,
             "blocks": blocks,
             "current_block_id": current_block_id,
             "alert_full": alert_full,
@@ -146,6 +147,16 @@ def update_order_on_save(instance, new_position, model):
             item.save()
 
 
+def delete_unless_booked(request, instance):
+    """Löscht einen Block oder eine Kombination, solange es dafür keine Anmeldungen gibt."""
+    try:
+        instance.delete()
+    except ProtectedError:
+        count = instance.bookedactivity_set.count()
+        anmeldungen = '1 Anmeldung' if count == 1 else f'{count} Anmeldungen'
+        messages.error(request, f'„{instance}“ wurde nicht gelöscht: Es gibt dafür bereits {anmeldungen}.')
+
+
 @login_required
 @user_passes_test(is_activity_admin)
 def manage_blocks_and_activities(request):
@@ -186,7 +197,7 @@ def manage_blocks_and_activities(request):
 
         if 'delete_block' in request.POST:
             block = get_object_or_404(ActivityBlock, pk=request.POST.get('block_id'))
-            block.delete()
+            delete_unless_booked(request, block)
             renumber_items(ActivityBlock)
             return redirect(f"{manage_url}#block-list")
 
@@ -201,18 +212,17 @@ def manage_blocks_and_activities(request):
 
         if 'save_activity' in request.POST:
             activity = get_object_or_404(Activity, pk=request.POST.get('activity_id'))
-            activity.name = request.POST.get('name', activity.name)
-            try:
-                new_position = int(request.POST.get('order', activity.order))
-            except ValueError:
-                new_position = activity.order
-            activity.save()
-            update_order_on_save(activity, new_position, Activity)
+            activity_form = ActivityForm(request.POST, instance=activity)
+            if activity_form.is_valid():
+                activity = activity_form.save()
+                update_order_on_save(activity, activity.order, Activity)
+            else:
+                messages.error(request, 'Nicht gespeichert: Bitte Angebot 1, Angebot 2 und die Reihenfolge ausfüllen.')
             return redirect(f"{manage_url}#activity-{activity.id}")
 
         if 'delete_activity' in request.POST:
             activity = get_object_or_404(Activity, pk=request.POST.get('activity_id'))
-            activity.delete()
+            delete_unless_booked(request, activity)
             renumber_items(Activity)
             return redirect(f"{manage_url}#activity-list")
 

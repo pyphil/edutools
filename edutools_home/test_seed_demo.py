@@ -94,8 +94,8 @@ class SeedDemoTests(TestCase):
         self.seed()
         offers = self.client.get(reverse('activity')).context['activities']
         self.assertTrue(offers)
-        for first, second, _value in offers:
-            self.assertTrue(first.strip() and second.strip())
+        for offer in offers:
+            self.assertTrue(offer.offer_1 and offer.offer_2)
 
     def test_qr_codes_and_board_for_admin(self):
         self.seed()

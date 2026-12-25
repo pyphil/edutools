@@ -487,11 +487,10 @@ class Command(BaseCommand):
             return
         blocks = [ActivityBlock.objects.create(name=n, order=i) for i, n in
                   enumerate(['Block 1 (9:00–10:00)', 'Block 2 (10:30–11:30)', 'Block 3 (12:00–13:00)'])]
-        # das & trennt „Angebot 1“ und „Angebot 2“ auf der Buchungsseite
-        acts = [Activity.objects.create(name=n, order=i) for i, n in enumerate(
-            ['Chemie-Experimente & Sport-Parcours', 'Roboter programmieren & Kunstwerkstatt',
-             'Schnupperunterricht Englisch & Schulgarten', 'Kunstwerkstatt & Chemie-Experimente',
-             'Sport-Parcours & Theater-Workshop', 'Musik ausprobieren & Roboter programmieren'])]
+        acts = [Activity.objects.create(offer_1=first, offer_2=second, order=i) for i, (first, second) in enumerate([
+            ('Chemie-Experimente', 'Sport-Parcours'), ('Roboter programmieren', 'Kunstwerkstatt'),
+            ('Schnupperunterricht Englisch', 'Schulgarten'), ('Kunstwerkstatt', 'Chemie-Experimente'),
+            ('Sport-Parcours', 'Theater-Workshop'), ('Musik ausprobieren', 'Roboter programmieren')])]
         for _ in range(25):
             last = random.choice(SURNAMES)
             BookedActivity.objects.create(block=random.choice(blocks), activity=random.choice(acts),
