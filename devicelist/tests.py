@@ -1,4 +1,5 @@
 from datetime import date
+from unittest import mock
 
 from django.contrib.auth.models import Group, User
 from django.core import mail
@@ -25,6 +26,12 @@ class SupportMailTests(TestCase):
         send_support_mail('Ticket', 'Text', '')
 
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_mail_error_is_logged(self):
+        Setting.objects.create(name='settings', email_to='support@schule.example')
+        with mock.patch('devicelist.views.send_mail', side_effect=OSError('mail down')), \
+                self.assertLogs('devicelist', level='ERROR'):
+            send_support_mail('Ticket', 'Text', '')
 
     @override_settings(DEFAULT_FROM_EMAIL='')
     def test_missing_sender_does_not_crash(self):

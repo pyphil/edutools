@@ -6,6 +6,7 @@ Django settings for edutools_site project.
 from pathlib import Path
 import os
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -23,11 +24,28 @@ ALLOWED_HOSTS = env.list(
     default=['localhost', '127.0.0.1'] if DEBUG else []
 )
 
+# E-mails are sent by SMTP or through the Microsoft Graph API with OAuth
+EMAIL_BACKENDS = {
+    'smtp': 'django.core.mail.backends.smtp.EmailBackend',
+    'graph': 'accounts.graph_mail.GraphEmailBackend',
+}
+EMAIL_TRANSPORT = env('EMAIL_TRANSPORT', default='smtp').strip().lower() or 'smtp'
+if EMAIL_TRANSPORT not in EMAIL_BACKENDS:
+    raise ImproperlyConfigured("EMAIL_TRANSPORT in the .env file must be 'smtp' or 'graph'.")
+EMAIL_BACKEND = EMAIL_BACKENDS[EMAIL_TRANSPORT]
+
+# SMTP
 EMAIL_USE_TLS = env.bool('EMAIL_USE_TLS', default=True)
 EMAIL_HOST = env('EMAIL_HOST', default='')
 EMAIL_PORT = env.int('EMAIL_PORT', default=587)
 EMAIL_HOST_USER = env('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='')
+
+# Microsoft Graph
+MS_GRAPH_TENANT_ID = env('MS_GRAPH_TENANT_ID', default='').strip()
+MS_GRAPH_CLIENT_ID = env('MS_GRAPH_CLIENT_ID', default='').strip()
+MS_GRAPH_CLIENT_SECRET = env('MS_GRAPH_CLIENT_SECRET', default='').strip()
+
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='')
 
 # Links in registration and password reset e-mails always use https unless disabled
@@ -40,7 +58,7 @@ ACCOUNTS_REGISTRATION_LINK_TIMEOUT_HOURS = env.int('ACCOUNTS_REGISTRATION_LINK_T
 if env.bool('USE_SECURE_PROXY_SSL_HEADER', default=False):
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
-# Logging: errors when sending e-mails (registration, password reset) are written
+# Logging: errors when sending e-mails are written
 # to the console / web server error log and optionally to LOG_FILE.
 LOG_FILE = env('LOG_FILE', default='')
 LOGGING = {
@@ -66,6 +84,16 @@ LOGGING = {
             'propagate': False,
         },
         'terminfinder': {
+            'handlers': ['console', 'file'] if LOG_FILE else ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        'devicelist': {
+            'handlers': ['console', 'file'] if LOG_FILE else ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        'WLANCodesWebApp': {
             'handlers': ['console', 'file'] if LOG_FILE else ['console'],
             'level': 'INFO',
             'propagate': False,

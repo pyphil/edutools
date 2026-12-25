@@ -1,3 +1,5 @@
+import logging
+
 from django.shortcuts import render, redirect
 from .models import Student, Code, CodeDeletion, Config
 from .forms import StudentForm, MailForm
@@ -6,6 +8,8 @@ from datetime import datetime
 from django.core.mail import send_mail
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.admin.views.decorators import staff_member_required
+
+logger = logging.getLogger(__name__)
 
 
 def send_codes_and_mail(student_ids):
@@ -35,13 +39,11 @@ def send_codes_and_mail(student_ids):
         mail_text = mail_text.replace('#NAME#', student.firstname)
         mail_text = mail_text.replace('#CODE#', student.code)
 
-        send_mail(
-            'WLAN-CODE',
-            mail_text,
-            sender,
-            [student.email],
-            fail_silently=True,
-        )
+        try:
+            send_mail('WLAN-CODE', mail_text, sender, [student.email])
+        except Exception:
+            # continue with the other students
+            logger.exception("Wi-Fi code for student %s could not be sent.", student.pk)
     return True
 
 
