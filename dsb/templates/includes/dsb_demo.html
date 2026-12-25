@@ -13,31 +13,56 @@
   {% elif folder == 'infodsb1' or folder == 'infodsb2' %}
     <div class="ec-dsb-demo-info"><b>Schulkonzert</b>Freitag, 18 Uhr, Aula<br>Eintritt frei</div>
   {% elif id == 'heute' %}
-    <table class="table table-striped table-sm">
-      <thead><tr><th>Klasse</th><th>Std.</th><th>Fach</th><th>Vertretung</th><th>Raum</th><th>Hinweis</th></tr></thead>
-      <tbody>
-        <tr><td>5a</td><td>3</td><td>Mathe</td><td>WEB</td><td>104</td><td></td></tr>
-        <tr><td>5c</td><td>6</td><td>Sport</td><td>–</td><td>–</td><td>Entfall</td></tr>
-        <tr><td>6a</td><td>2</td><td>Englisch</td><td>MÜL</td><td>207</td><td>neuer Raum</td></tr>
-        <tr><td>7b</td><td>5</td><td>Physik</td><td>SMT</td><td>NW1</td><td></td></tr>
-        <tr><td>8c</td><td>6</td><td>Musik</td><td>–</td><td>–</td><td>Entfall</td></tr>
-        <tr><td>9b</td><td>2</td><td>Chemie</td><td>WEB</td><td>NW2</td><td>Aufgaben</td></tr>
-        <tr><td>10a</td><td>1</td><td>Mathe</td><td>WEB</td><td>221</td><td></td></tr>
-        <tr><td>EF</td><td>5</td><td>Geschichte</td><td>WEB</td><td>230</td><td>EVA</td></tr>
-      </tbody>
-    </table>
+    <div class="ec-dsb-a4">
+      <header><span>Demo-Gesamtschule</span><span>Vertretungsplan</span></header>
+      <h3>Montag, Woche A</h3>
+      {% include 'includes/dsb_demo_note.html' %}
+      <table><tr><th>Nachrichten zum Tag</th></tr><tr><td>Die Bibliothek bleibt heute geschlossen.</td></tr></table>
+      <table>
+        <tr><th>Klasse(n)</th><th>Stunde</th><th>Vertreter</th><th>Fach</th><th>Raum</th><th>Art</th><th>Text</th></tr>
+        <tr><td>5a</td><td>3</td><td>WEB</td><td>M</td><td>104</td><td>Vertretung</td><td></td></tr>
+        <tr><td>5b</td><td>1</td><td>SMT</td><td>D</td><td>112</td><td>Vertretung</td><td></td></tr>
+        <tr><td>5c</td><td>6</td><td>---</td><td>SP</td><td>---</td><td>Entfall</td><td></td></tr>
+        <tr><td>6a</td><td>2</td><td>MÜL</td><td>E</td><td>207</td><td>Raum-Vtr.</td><td></td></tr>
+        <tr><td>6c</td><td>4</td><td>WEB</td><td>KU</td><td>301</td><td>Vertretung</td><td>Aufgaben im Kurs</td></tr>
+        <tr><td>7a, 7b</td><td>5</td><td>SMT</td><td>PH</td><td>NW1</td><td>Betreuung</td><td>Klassen zusammen</td></tr>
+        <tr><td>7d</td><td>1</td><td>---</td><td>KR</td><td>---</td><td>Entfall</td><td>Beginn 2. Std.</td></tr>
+        <tr><td>8a</td><td>3</td><td>MÜL</td><td>EK</td><td>210</td><td>Vertretung</td><td></td></tr>
+        <tr><td>8c</td><td>6</td><td>---</td><td>MU</td><td>---</td><td>Entfall</td><td></td></tr>
+        <tr><td>9b</td><td>2</td><td>WEB</td><td>CH</td><td>NW2</td><td>Vertretung</td><td>Aufgaben liegen vor</td></tr>
+        <tr><td>9c</td><td>4</td><td>SMT</td><td>D</td><td>115</td><td>Vertretung</td><td></td></tr>
+        <tr><td>9d</td><td>5</td><td>MÜL</td><td>PK</td><td>118</td><td>Raum-Vtr.</td><td></td></tr>
+        <tr><td>10a</td><td>1</td><td>WEB</td><td>M</td><td>221</td><td>Vertretung</td><td></td></tr>
+        <tr><td>10b</td><td>3 - 4</td><td>SMT</td><td>E</td><td>220</td><td>Vertretung</td><td>Klassenarbeit</td></tr>
+        <tr><td>10c</td><td>7</td><td>---</td><td>SP</td><td>---</td><td>Entfall</td><td></td></tr>
+        <tr><td>EF</td><td>2</td><td>MÜL</td><td>BI</td><td>NW3</td><td>Vertretung</td><td></td></tr>
+        <tr><td>EF</td><td>5</td><td>---</td><td>GE</td><td>---</td><td>Entfall</td><td>EVA</td></tr>
+        <tr><td>Q1</td><td>3 - 4</td><td>---</td><td>CH</td><td>---</td><td>Entfall</td><td>EVA</td></tr>
+      </table>
+    </div>
   {% else %}
-    <table class="table table-striped table-sm">
-      <thead><tr><th>Klasse</th><th>Std.</th><th>Fach</th><th>Vertretung</th><th>Raum</th><th>Hinweis</th></tr></thead>
-      <tbody>
-        <tr><td>5b</td><td>1</td><td>Biologie</td><td>MÜL</td><td>NW3</td><td></td></tr>
-        <tr><td>6b</td><td>5</td><td>Mathe</td><td>–</td><td>–</td><td>Entfall</td></tr>
-        <tr><td>7a</td><td>3</td><td>Englisch</td><td>SMT</td><td>205</td><td></td></tr>
-        <tr><td>8b</td><td>4</td><td>Kunst</td><td>MÜL</td><td>302</td><td>Aufgaben</td></tr>
-        <tr><td>9a</td><td>2</td><td>Erdkunde</td><td>WEB</td><td>211</td><td>neuer Raum</td></tr>
-        <tr><td>Q1</td><td>3</td><td>Chemie</td><td>–</td><td>–</td><td>EVA</td></tr>
-      </tbody>
-    </table>
+    <div class="ec-dsb-a4">
+      <header><span>Demo-Gesamtschule</span><span>Vertretungsplan</span></header>
+      <h3>Dienstag, Woche A</h3>
+      {% include 'includes/dsb_demo_note.html' %}
+      <table><tr><th>Nachrichten zum Tag</th></tr><tr><td>1. und 2. Stunde: Methodentag im Jahrgang 6</td></tr></table>
+      <table>
+        <tr><th>Klasse(n)</th><th>Stunde</th><th>Vertreter</th><th>Fach</th><th>Raum</th><th>Art</th><th>Text</th></tr>
+        <tr><td>5a</td><td>1</td><td>MÜL</td><td>BI</td><td>NW3</td><td>Vertretung</td><td></td></tr>
+        <tr><td>5c</td><td>2</td><td>WEB</td><td>D</td><td>109</td><td>Vertretung</td><td></td></tr>
+        <tr><td>6b</td><td>5 - 6</td><td>---</td><td>M</td><td>---</td><td>Entfall</td><td></td></tr>
+        <tr><td>7a</td><td>3</td><td>SMT</td><td>E</td><td>205</td><td>Vertretung</td><td></td></tr>
+        <tr><td>7c</td><td>4</td><td>MÜL</td><td>KU</td><td>302</td><td>Vertretung</td><td>Aufgaben im Kurs</td></tr>
+        <tr><td>8b</td><td>1</td><td>---</td><td>MU</td><td>---</td><td>Entfall</td><td>Beginn 2. Std.</td></tr>
+        <tr><td>8c</td><td>6</td><td>SMT</td><td>PH</td><td>NW1</td><td>Vertretung</td><td></td></tr>
+        <tr><td>9a</td><td>2</td><td>WEB</td><td>EK</td><td>211</td><td>Raum-Vtr.</td><td></td></tr>
+        <tr><td>9d</td><td>3</td><td>MÜL</td><td>F</td><td>204</td><td>Vertretung</td><td></td></tr>
+        <tr><td>10a</td><td>5</td><td>SMT</td><td>PK</td><td>118</td><td>Vertretung</td><td></td></tr>
+        <tr><td>10c</td><td>4</td><td>WEB</td><td>D</td><td>114</td><td>Vertretung</td><td></td></tr>
+        <tr><td>Q1</td><td>3</td><td>---</td><td>CH</td><td>---</td><td>Entfall</td><td>EVA</td></tr>
+        <tr><td>Q2</td><td>6</td><td>---</td><td>SP</td><td>---</td><td>Entfall</td><td></td></tr>
+      </table>
+    </div>
   {% endif %}
 {% if link %}</a>{% else %}</div>{% endif %}
-<p class="ec-dsb-demo-note"><strong>Demodaten:</strong> Damit hier echte Inhalte erscheinen, muss die App pyVplantrans eingerichtet werden. Sie synchronisiert den Plan und die Infoflächen.</p>
+{% if id != 'heute' and id != 'morgen' %}{% include 'includes/dsb_demo_note.html' %}{% endif %}
