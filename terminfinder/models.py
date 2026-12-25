@@ -141,6 +141,7 @@ class Participant(models.Model):
     invited_at = models.DateTimeField('Einladung verschickt', null=True, blank=True)
     reminded_at = models.DateTimeField('Erinnerung verschickt', null=True, blank=True)
     responded_at = models.DateTimeField('abgestimmt', null=True, blank=True)
+    final_sent_at = models.DateTimeField('über den finalen Termin informiert', null=True, blank=True)
 
     class Meta:
         verbose_name = 'Teilnahme'

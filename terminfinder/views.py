@@ -1,5 +1,5 @@
 import base64
-from datetime import timedelta
+import time
 from functools import wraps
 from io import BytesIO
 
@@ -9,8 +9,9 @@ from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
+from django.db import transaction
 from django.db.models import Count, Q
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -24,7 +25,10 @@ from accounts.mail import post_email_ratelimit_key
 from .cleanup import run_daily_cleanup
 from .forms import InviteForm, PollForm, VoteForm
 from .ics import build_ics
-from .mail import send_final_date, send_invitations, send_personal_link
+from .mail import (
+    FINAL_DATE, INVITATION, KINDS, REMINDER, due_reminders, final_date_groups, missing_invitations, send_batch,
+    send_personal_link, uninformed_groups,
+)
 from .models import MAX_LESSON, RETENTION_DAYS, Participant, Poll
 from .people import is_teacher, user_name
 from .results import build_results
@@ -34,8 +38,16 @@ from .results import build_results
 VOTE_RATELIMIT_IP = getattr(django_settings, 'TERMINFINDER_RATELIMIT_IP', '60/m')
 VOTE_RATELIMIT_EMAIL = getattr(django_settings, 'TERMINFINDER_RATELIMIT_EMAIL', '3/h')
 
-# Nobody gets more than one reminder in this time
-REMINDER_PAUSE = timedelta(hours=20)
+# If a batch was not enough for everybody, the page of the poll sends the rest (static/terminfinder/mails.js).
+# It only starts by itself if it is opened directly afterwards.
+MAIL_RUN_SESSION_KEY = 'terminfinder_mail_run'
+MAIL_RUN_MAX_AGE = 120  # seconds
+
+MAIL_LABELS = {
+    INVITATION: ('Eine Einladung wurde verschickt.', '{} Einladungen wurden verschickt.'),
+    REMINDER: ('Eine Erinnerung wurde verschickt.', '{} Erinnerungen wurden verschickt.'),
+    FINAL_DATE: ('Eine Person wurde per E-Mail informiert.', '{} Personen wurden per E-Mail informiert.'),
+}
 
 
 # ---------------------------------------------------------------- helpers
@@ -68,12 +80,33 @@ def _pending(poll):
     return poll.participants.filter(invited=True, responded_at__isnull=True).select_related('user', 'poll')
 
 
-def _report_mails(request, sent, failed, singular, plural):
-    if sent:
-        messages.success(request, singular if sent == 1 else plural.format(sent))
-    if failed:
-        messages.error(request, f'{failed} E-Mail{"" if failed == 1 else "s"} konnte{"" if failed == 1 else "n"} '
-                                'nicht verschickt werden.')
+def _sent_text(kind, sent):
+    singular, plural = MAIL_LABELS[kind]
+    return singular if sent == 1 else plural.format(sent)
+
+
+def _send_and_report(request, poll, kind, after=0):
+    """Send one batch. If people are left, the page of the poll continues, otherwise it shows the result."""
+    result = send_batch(request, poll, kind, after)
+    if result['remaining'] and not result['error'] and (result['sent'] or result['wait']):
+        request.session[MAIL_RUN_SESSION_KEY] = {'poll': poll.pk, 'kind': kind, 'time': time.time(), **result}
+        return
+    if result['sent']:
+        messages.success(request, _sent_text(kind, result['sent']))
+    if result['failed']:
+        messages.error(request, f'Nicht verschickt: {", ".join(result["failed"])}')
+    if result['error']:
+        messages.error(request, f'Es wurden keine E-Mails verschickt. {result["error"]}')
+
+
+def _pop_mail_run(request, poll):
+    run = request.session.get(MAIL_RUN_SESSION_KEY)
+    if not run or run['poll'] != poll.pk:
+        return None
+    del request.session[MAIL_RUN_SESSION_KEY]
+    if time.time() - run['time'] > MAIL_RUN_MAX_AGE:
+        return None
+    return {**run, 'text': _sent_text(run['kind'], run['sent']) if run['sent'] else ''}
 
 
 # ---------------------------------------------------------------- lists
@@ -143,6 +176,15 @@ def edit_poll(request, poll_id):
     return _render_poll_form(request, form, poll)
 
 
+def _mail_counts(poll):
+    if poll.final_option_id:
+        uninformed = uninformed_groups(poll)
+        return {'uninformed': [group[0] for group in uninformed], 'recipient_count': len(final_date_groups(poll))}
+    if poll.is_open:
+        return {'missing_count': len(missing_invitations(poll)), 'reminder_count': len(due_reminders(poll))}
+    return {}
+
+
 def _render_detail(request, poll, invite_form=None, status=200):
     url = request.build_absolute_uri(reverse('terminfinder:poll_vote', args=[poll.token]))
     buffer = BytesIO()
@@ -157,9 +199,12 @@ def _render_detail(request, poll, invite_form=None, status=200):
         'qr_base64': base64.b64encode(buffer.getvalue()).decode(),
         'qr_filename': f'QR-{slugify(poll.title) or "Terminumfrage"}.png',
         'is_manager': True,
+        'mail_run': _pop_mail_run(request, poll),
+        **_mail_counts(poll),
     }, status=status)
 
 
+@never_cache
 @teacher_required
 def poll_detail(request, poll_id):
     run_daily_cleanup()
@@ -196,27 +241,26 @@ def invite(request, poll_id):
     form = InviteForm(request.POST, poll=poll)
     if not form.is_valid():
         return _render_detail(request, poll, invite_form=form)
-    sent, failed = send_invitations(request, poll, form.save())
-    _report_mails(request, sent, failed, 'Eine Einladung wurde verschickt.', '{} Einladungen wurden verschickt.')
+    # only the new people, not everybody whose invitation could not be sent earlier on
+    _send_and_report(request, poll, INVITATION, after=min(new.pk for new in form.save()) - 1)
     return redirect('terminfinder:poll_detail', poll_id=poll.pk)
 
 
 @teacher_required
 @require_POST
-def remind(request, poll_id):
+def send_mails(request, poll_id, kind):
+    """
+    Send the next batch of missing invitations, reminders or mails with the final date.
+    mails.js sends one batch after the other and reads the results as JSON.
+    """
+    if kind not in KINDS:
+        raise Http404
     poll = _own_poll(request, poll_id)
-    if poll.is_open:
-        limit = timezone.now() - REMINDER_PAUSE
-        pending = list(_pending(poll).exclude(email=''))
-        # people who never got an invitation can always be written to
-        due = [p for p in pending if not p.invited_at or (p.reminded_at or p.invited_at) < limit]
-        if due:
-            sent, failed = send_invitations(request, poll, due, reminder=True)
-            _report_mails(request, sent, failed, 'Eine Erinnerung wurde verschickt.',
-                          '{} Erinnerungen wurden verschickt.')
-        if len(due) < len(pending):
-            messages.info(request, 'Wer in den letzten 20 Stunden schon eine E-Mail zu dieser Umfrage bekommen hat, '
-                                   'wird nicht noch einmal erinnert.')
+    after = request.POST.get('after', '')
+    after = int(after) if after.isdecimal() else 0
+    if request.headers.get('Accept') == 'application/json':
+        return JsonResponse(send_batch(request, poll, kind, after))
+    _send_and_report(request, poll, kind, after)
     return redirect('terminfinder:poll_detail', poll_id=poll.pk)
 
 
@@ -230,14 +274,15 @@ def finalize(request, poll_id):
         messages.error(request, 'Bitte einen Termin auswählen.')
         return redirect('terminfinder:poll_detail', poll_id=poll.pk)
     # Only the request that changes the date sends mails, a double click does not send them twice.
-    changed = Poll.objects.filter(pk=poll.pk).exclude(final_option=option).update(final_option=option)
+    with transaction.atomic():
+        changed = Poll.objects.filter(pk=poll.pk).exclude(final_option=option).update(final_option=option)
+        if changed:
+            poll.participants.update(final_sent_at=None)
     if changed:
         poll.final_option = option
         messages.success(request, f'Der Termin steht fest: {option}.')
         if request.POST.get('notify'):
-            sent, failed = send_final_date(request, poll)
-            _report_mails(request, sent, failed, 'Eine Person wurde per E-Mail informiert.',
-                          '{} Personen wurden per E-Mail informiert.')
+            _send_and_report(request, poll, FINAL_DATE)
     return redirect('terminfinder:poll_detail', poll_id=poll.pk)
 
 
