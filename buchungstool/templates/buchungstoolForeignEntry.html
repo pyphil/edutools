@@ -1,0 +1,29 @@
+{% extends 'buchungstool_base.html' %}
+{% block title %}Buchung von {{ booking.krzl }}{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
+{% block content %}
+<a class="ec-back" href="{% url 'buchungstoolHome' room %}?date={{ isodate }}"><i class="bi bi-arrow-left"></i> Wochenplan {{ room }}</a>
+<div class="ec-head">
+  <div class="ec-head-text"><h1>Buchung von {{ booking.krzl }}</h1></div>
+  {% if device_count %}
+    <a href="{% url 'devicelist' room isodate booking.stunde booking.id %}" class="btn btn-secondary btn-sm"><i class="bi bi-life-preserver"></i> Support Tickets zu Koffer {{ room }}</a>
+  {% endif %}
+</div>
+
+{% if rejected %}
+  <div class="alert alert-danger" role="alert">Nicht gespeichert: Diese Buchung gehört {{ booking.krzl }}.</div>
+{% endif %}
+
+<div class="card mb-4">
+  <div class="card-body">
+    <dl class="ec-facts mb-0">
+      <dt>Datum</dt><dd><strong>{{ booking.datum|date:"d.m.Y" }}, {{ booking.stunde }}. Stunde</strong></dd>
+      <dt>Raum/Gerät</dt><dd>{{ room_text }}</dd>
+      <dt>Lerngruppe</dt><dd>{{ booking.lerngruppe }}{% if booking.series_id %} <i class="bi bi-link-45deg" title="Serie"></i> Teil einer Serie{% endif %}</dd>
+    </dl>
+  </div>
+</div>
+
+{% include 'includes/takeover.html' %}
+{% endblock content %}
