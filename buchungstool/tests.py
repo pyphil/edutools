@@ -1,6 +1,8 @@
+import re
 from datetime import date, timedelta
 
 from django.contrib.auth.models import Group, User
+from django.db import connection
 from django.test import TestCase
 from django.utils import timezone
 
@@ -164,3 +166,145 @@ class BookingOwnershipTests(TestCase):
         self.post(booking, takeover='takeover', takeover_lerngruppe='7b')
         booking.refresh_from_db()
         self.assertEqual((booking.krzl, booking.lerngruppe), ('ADM', '7b'))
+
+
+class UserListOverwriteTests(TestCase):
+    """Entries of students must survive whatever the teacher does with a page loaded before."""
+
+    def setUp(self):
+        category = Category.objects.create(name='Koffer', position=1)
+        Room.objects.create(
+            room='Koffer 1', short_name='K1', description='iPads', device_count=3, category=category, position=1,
+        )
+        for abbr in ('ABC', 'XYZ'):
+            user = User.objects.create_user(abbr, password='pw')
+            user.groups.add(Group.objects.get_or_create(name='teachers')[0])
+            UserProfile.objects.create(abbr=abbr, email=f'{abbr}@schule.example', user=user)
+        self.client.force_login(User.objects.get(username='ABC'))
+        self.booking = self.book()
+
+    def book(self, **kwargs):
+        return Booking.objects.create(
+            **{'room': 'K1', 'datum': date.today(), 'stunde': 1, 'krzl': 'ABC', 'lerngruppe': '5a', **kwargs})
+
+    def url(self, booking=None):
+        return f'/booking/buchungstool/K1/{(booking or self.booking).id}/'
+
+    def open_tab(self, booking=None):
+        """Load the page and return what the browser would send for the user list."""
+        html = self.client.get(self.url(booking)).content.decode()
+        data = {'submit_student': 'submit_student'}
+        for tag in re.findall(r'<input[^>]*>', html):
+            name = re.search(r' name="([^"]*)"', tag)
+            if name and re.search(r'(iPad|pen)_\d\d$', name[1]):
+                value = re.search(r' value="([^"]*)"', tag)
+                data[name[1]] = value[1] if value else ''
+        self.assertIn('iPad_03', data)
+        return data
+
+    def student(self, booking=None, **fields):
+        Booking.objects.filter(pk=(booking or self.booking).pk).update(**fields)
+
+    def sync(self, tab, booking=None, **changes):
+        return self.client.post(self.url(booking), {**tab, **changes})
+
+    def during(self, sql_start, action):
+        """Run action right before the first statement that starts with sql_start."""
+        pending = [action]
+
+        def wrapper(execute, sql, params, many, context):
+            if pending and sql.startswith(sql_start):
+                pending.pop()()
+            return execute(sql, params, many, context)
+
+        return connection.execute_wrapper(wrapper)
+
+    def assertEntries(self, booking=None, **expected):
+        booking = Booking.objects.get(pk=(booking or self.booking).pk)
+        entries = {
+            name: getattr(booking, name)
+            for prefix in ('iPad', 'pen') for name in (f'{prefix}_{i:02d}' for i in range(1, 31))
+            if getattr(booking, name)
+        }
+        self.assertEqual(entries, expected)
+
+    def test_teacher_can_add_change_and_clear_entries(self):
+        self.student(iPad_01='Lea', pen_01='01', iPad_02='Tim')
+        response = self.sync(self.open_tab(), iPad_01='Lea, Mia', iPad_02='', iPad_03='Ben', pen_03='03')
+        self.assertEqual(response.status_code, 302)
+        self.assertEntries(iPad_01='Lea, Mia', pen_01='01', iPad_03='Ben', pen_03='03')
+
+    def test_sync_keeps_entries_made_since_the_page_was_loaded(self):
+        tab = self.open_tab()
+        self.student(iPad_01='Lea', pen_01='01')
+        self.assertEqual(self.sync(tab, iPad_02='Tim').status_code, 302)
+        self.assertEntries(iPad_01='Lea', pen_01='01', iPad_02='Tim')
+
+    def test_second_tab_of_the_same_booking(self):
+        old_tab = self.open_tab()
+        self.student(iPad_01='Lea')
+        self.open_tab()
+        self.assertEqual(self.sync(old_tab, iPad_02='Tim').status_code, 302)
+        self.assertEntries(iPad_01='Lea', iPad_02='Tim')
+
+    def test_second_tab_with_another_booking(self):
+        other = self.book(stunde=2, iPad_01='Ben')
+        tab = self.open_tab()
+        self.student(iPad_01='Lea')
+        self.open_tab(other)
+        self.assertEqual(self.sync(tab).status_code, 302)
+        self.assertEntries(iPad_01='Lea')
+        self.assertEntries(other, iPad_01='Ben')
+
+    def test_page_can_be_submitted_twice(self):
+        tab = self.open_tab()
+        for _ in range(2):
+            self.assertEqual(self.sync(tab, iPad_01='Lea').status_code, 302)
+        self.assertEntries(iPad_01='Lea')
+
+    def test_conflicting_entry_is_kept_and_reported(self):
+        tab = self.open_tab()
+        self.student(iPad_01='Lea', pen_01='01')
+        response = self.sync(tab, iPad_01='<b>Tim</b>', pen_01='02', iPad_02='Ben')
+        self.assertContains(response, 'iPad 01')
+        self.assertContains(response, '&lt;b&gt;Tim&lt;/b&gt;')
+        self.assertNotContains(response, '<b>Tim')
+        # the other changes are saved, name and pencil of a device stay together
+        self.assertEntries(iPad_01='Lea', pen_01='01', iPad_02='Ben')
+        # the page shows the current entries, so the teacher can now replace them on purpose
+        self.assertContains(response, 'value="Lea"')
+        self.sync(self.open_tab(), iPad_01='Tim', pen_01='02')
+        self.assertEntries(iPad_01='Tim', pen_01='02', iPad_02='Ben')
+
+    def test_pencil_is_not_assigned_to_somebody_else(self):
+        self.student(iPad_01='Lea')
+        tab = self.open_tab()
+        self.student(iPad_01='Tim')
+        self.assertContains(self.sync(tab, pen_01='02'), 'iPad 01')
+        self.assertEntries(iPad_01='Tim')
+
+    def test_entries_of_devices_that_are_not_shown_are_kept(self):
+        # the number of devices of the room was reduced afterwards
+        self.student(iPad_20='Lea', pen_20='01')
+        self.sync(self.open_tab(), iPad_01='Tim')
+        self.assertEntries(iPad_01='Tim', iPad_20='Lea', pen_20='01')
+
+    def test_changing_the_learning_group_keeps_simultaneous_entries(self):
+        self.booking.series_id = 's1'
+        self.booking.save()
+        for action in ('update', 'update_all'):
+            with self.subTest(action):
+                self.student(iPad_01='')
+                with self.during('UPDATE "buchungstool_booking"', lambda: self.student(iPad_01='Lea')):
+                    self.client.post(self.url(), {action: action, 'lerngruppe': action})
+                self.assertEntries(iPad_01='Lea')
+                self.booking.refresh_from_db()
+                self.assertEqual(self.booking.lerngruppe, action)
+
+    def test_takeover_is_refused_if_a_student_was_faster(self):
+        self.client.force_login(User.objects.get(username='XYZ'))
+        with self.during('SAVEPOINT', lambda: self.student(iPad_01='Lea')):
+            response = self.client.post(self.url(), {'takeover': 'takeover', 'takeover_lerngruppe': '7b'})
+        self.assertContains(response, 'bereits Schüler*innen in die Nutzerliste eingetragen')
+        self.booking.refresh_from_db()
+        self.assertEqual((self.booking.krzl, self.booking.iPad_01), ('ABC', 'Lea'))

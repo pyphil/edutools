@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.shortcuts import redirect, render, get_object_or_404
 from .models import Booking, Room, Category, FAQ
 from .forms import BookingFormIpad, RoomAlertForm, FAQForm
@@ -143,9 +144,12 @@ def eintrag(request, accordion=None, room=None, id=None):
             if request.POST.get('takeover') and abbr and not getTakeoverBlock(entry_obj):
                 new_lerngruppe = request.POST.get('takeover_lerngruppe', '').strip()[:30]
                 if new_lerngruppe:
-                    takeOver(entry_obj, abbr, new_lerngruppe)
-                    return redirect('/booking/buchungstool/' + room + '/?date=' + str(entry_obj.datum))
-                takeover_error = True
+                    if takeOver(entry_obj, abbr, new_lerngruppe):
+                        return redirect('/booking/buchungstool/' + room + '/?date=' + str(entry_obj.datum))
+                    # a student was faster: show the reason
+                    entry_obj = get_object_or_404(Booking, id=id, room=room)
+                else:
+                    takeover_error = True
             takeover_context = {
                 'show_takeover': True,
                 'booking': entry_obj,
@@ -175,11 +179,6 @@ def eintrag(request, accordion=None, room=None, id=None):
         series_id = entry_obj.series_id
 
         state, userlist = getUserlist(room, isodate, std)
-        initial_list = []
-        for i in userlist:
-            initial_list.append(i.value())
-        if request.method == 'GET':
-            request.session['initial_list'] = initial_list
     elif id == 0:
         # neuer Eintrag Variablen vorbereiten
         isodate = request.GET.get('isodate')
@@ -191,20 +190,16 @@ def eintrag(request, accordion=None, room=None, id=None):
         userlist = None
         series_id = None
 
-    if request.POST.get('submit_student'):
+    conflicts = None
+    if request.POST.get('submit_student') and id != 0:
         f = BookingFormIpad(request.POST, instance=entry_obj)
-
-        z = 0
-        changed_fields = []
-        for i in f:
-            if i.value() != request.session.get('initial_list')[z]:
-                changed_fields.append(i.name)
-            z += 1
-        del request.session['initial_list']
         if f.is_valid():
-            obj = f.save(commit=False)
-            obj.save(update_fields=changed_fields)
-            return redirect('/booking/buchungstool/' + room + "/" + str(id) + '/?accordion="open"#userlist')
+            conflicts = saveUserlist(f, id)
+            if not conflicts:
+                return redirect('/booking/buchungstool/' + room + "/" + str(id) + '/?accordion="open"#userlist')
+            # show the entries that are saved now
+            state, userlist = getUserlist(room, isodate, std)
+            accordion = "open"
         errors = f.errors
 
     if request.POST.get('freischalten'):
@@ -295,8 +290,8 @@ def eintrag(request, accordion=None, room=None, id=None):
             warning = True
             update = True
         else:
-            entry_obj.lerngruppe = new_lerngruppe
-            entry_obj.save()
+            # only write this field, students may be adding themselves to the user list right now
+            Booking.objects.filter(id=id).update(lerngruppe=new_lerngruppe)
             return redirect('/booking/buchungstool/' + room + '/?date=' + isodate)
 
     if request.POST.get('update_all') and series_id:
@@ -304,10 +299,7 @@ def eintrag(request, accordion=None, room=None, id=None):
             warning = True
             update = True
         else:
-            all_obj = getSeries(entry_obj)
-            for i in all_obj:
-                i.lerngruppe = new_lerngruppe
-                i.save()
+            getSeries(entry_obj).update(lerngruppe=new_lerngruppe)
             return redirect('/booking/buchungstool/' + room + '/?date=' + isodate)
 
     if request.POST.get('cancel'):
@@ -418,6 +410,7 @@ def eintrag(request, accordion=None, room=None, id=None):
             'entry_id': id,
             'series_id': series_id,
             'errors': errors,
+            'conflicts': conflicts,
             **takeover_context,
         }
     )
@@ -439,13 +432,52 @@ def getTakeoverBlock(booking):
 
 
 def takeOver(booking, abbr, lerngruppe):
-    # an activated user list still shows the previous learning group
-    Userlist.objects.filter(short_name=booking.room, datum=booking.datum, stunde=booking.stunde).delete()
-    booking.krzl = abbr
-    booking.lerngruppe = lerngruppe
-    # leave the series, otherwise its owner would still change or delete this date
-    booking.series_id = ""
-    booking.save(update_fields=['krzl', 'lerngruppe', 'series_id'])
+    """Returns False if the booking can no longer be taken over."""
+    with transaction.atomic():
+        # check again while nobody else can write: a student may have made an entry in the meantime
+        booking = get_object_or_404(Booking.objects.select_for_update(), id=booking.id)
+        if getTakeoverBlock(booking):
+            return False
+        # an activated user list still shows the previous learning group
+        Userlist.objects.filter(short_name=booking.room, datum=booking.datum, stunde=booking.stunde).delete()
+        booking.krzl = abbr
+        booking.lerngruppe = lerngruppe
+        # leave the series, otherwise its owner would still change or delete this date
+        booking.series_id = ""
+        booking.save(update_fields=['krzl', 'lerngruppe', 'series_id'])
+    return True
+
+
+def saveUserlist(form, booking_id):
+    """
+    Save the entries that were changed on the page.
+
+    A device whose entry was changed by somebody else since the page was loaded is left alone and returned as a
+    conflict. Name and pencil of a device belong together, so either both are saved or none.
+    """
+    changed = {}
+    for name in form.changed_data:
+        changed.setdefault(name[-2:], []).append(name)
+
+    values = {}
+    conflicts = []
+    with transaction.atomic():
+        booking = get_object_or_404(Booking.objects.select_for_update(), id=booking_id)
+        for number, names in sorted(changed.items()):
+            device = (f'iPad_{number}', f'pen_{number}')
+            untouched = all(getattr(booking, name).strip() == form.seen_value(name).strip() for name in device)
+            already_saved = all(getattr(booking, name) == form.cleaned_data[name] for name in names)
+            if untouched:
+                values.update({name: form.cleaned_data[name] for name in names})
+            elif not already_saved:
+                conflicts.append({
+                    'number': number,
+                    'saved': [getattr(booking, name) for name in device],
+                    'rejected': [form.cleaned_data[name] for name in device],
+                })
+        if values:
+            Booking.objects.filter(id=booking_id).update(**values)
+    return conflicts
 
 
 def getWeekCalendar(request, direction=None):
