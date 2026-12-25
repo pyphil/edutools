@@ -5,6 +5,7 @@ Django settings for edutools_site project.
 
 from pathlib import Path
 import os
+import sqlite3
 import environ
 from django.core.exceptions import ImproperlyConfigured
 
@@ -79,6 +80,11 @@ LOGGING = {
             'propagate': False,
         },
         'appointment': {
+            'handlers': ['console', 'file'] if LOG_FILE else ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        'edutools_home': {
             'handlers': ['console', 'file'] if LOG_FILE else ['console'],
             'level': 'INFO',
             'propagate': False,
@@ -187,6 +193,15 @@ WSGI_APPLICATION = 'edutools_site.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.1/ref/settings/#databases
 
+# In WAL mode, reading and writing do not block each other. SQLite versions before 3.51.3 can in very rare cases
+# damage a database in this mode (https://sqlite.org/wal.html#walresetbug), so they keep the default mode.
+# 3.44.6 and 3.50.7 contain the fix as well.
+SQLITE_WAL = (
+    sqlite3.sqlite_version_info >= (3, 51, 3)
+    or (3, 50, 7) <= sqlite3.sqlite_version_info < (3, 51)
+    or (3, 44, 6) <= sqlite3.sqlite_version_info < (3, 45)
+)
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
@@ -197,6 +212,7 @@ DATABASES = {
             'transaction_mode': 'IMMEDIATE',
             # seconds to wait for the lock
             'timeout': 20,
+            **({'init_command': 'PRAGMA journal_mode=WAL'} if SQLITE_WAL else {}),
         },
     }
 }
