@@ -12,7 +12,7 @@ urlpatterns = [
     path('<int:poll_id>/edit/', views.edit_poll, name='edit_poll'),
     path('<int:poll_id>/delete/', views.delete_poll, name='delete_poll'),
     path('<int:poll_id>/invite/', views.invite, name='invite'),
-    path('<int:poll_id>/remind/', views.remind, name='remind'),
+    path('<int:poll_id>/mails/<str:kind>/', views.send_mails, name='send_mails'),
     path('<int:poll_id>/finalize/', views.finalize, name='finalize'),
     path('<int:poll_id>/reopen/', views.reopen, name='reopen'),
     path('<int:poll_id>/participants/<int:participant_id>/delete/', views.delete_participant,

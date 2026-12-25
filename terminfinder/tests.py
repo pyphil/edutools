@@ -11,10 +11,12 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.graph_mail import GraphMailError
 from accounts.models import UserProfile
 
 from .cleanup import run_daily_cleanup
 from .ics import build_ics
+from .mail import _reserve
 from .models import CleanupRun, Participant, Poll, TimeOption, Vote
 from .results import build_results
 
@@ -163,7 +165,7 @@ class ManagePollTests(TerminfinderTestCase):
             self.client.force_login(user)
             self.assertEqual(self.client.get(self.url('poll_detail', poll.pk)).status_code, 404)
             self.assertEqual(self.client.get(self.url('edit_poll', poll.pk)).status_code, 404)
-            for name, args in (('invite', [poll.pk]), ('remind', [poll.pk]), ('finalize', [poll.pk]),
+            for name, args in (('invite', [poll.pk]), ('finalize', [poll.pk]),
                                ('reopen', [poll.pk]), ('delete_participant', [poll.pk, participant.pk])):
                 self.assertEqual(self.client.post(self.url(name, *args)).status_code, 404, name)
         self.assertEqual(poll.participants.count(), 1)
@@ -171,7 +173,7 @@ class ManagePollTests(TerminfinderTestCase):
     def test_changes_need_post(self):
         poll = self.make_poll()
         self.client.force_login(self.owner)
-        for name in ('invite', 'remind', 'finalize', 'reopen'):
+        for name in ('invite', 'finalize', 'reopen'):
             self.assertEqual(self.client.get(self.url(name, poll.pk)).status_code, 405)
 
     def test_delete(self):
@@ -408,23 +410,46 @@ class InvitationTests(TerminfinderTestCase):
         self.client.post(self.url('personal_vote', answered.token), self.answers(poll, 'yes'))
         mail.outbox.clear()
         # not on the day of the invitation ...
-        self.client.post(self.url('remind', poll.pk))
+        self.client.post(self.url('send_mails', poll.pk, 'reminder'))
         self.assertEqual(len(mail.outbox), 0)
         # ... later once, and only to people who have not voted
         poll.participants.update(invited_at=timezone.now() - timedelta(days=2))
-        self.client.post(self.url('remind', poll.pk))
-        self.client.post(self.url('remind', poll.pk))
+        self.client.post(self.url('send_mails', poll.pk, 'reminder'))
+        self.client.post(self.url('send_mails', poll.pk, 'reminder'))
         self.assertEqual([m.to for m in mail.outbox], [['eltern@example.org']])
         self.assertIn('Erinnerung', mail.outbox[0].subject)
 
-    def test_failed_invitation_is_sent_by_the_reminder(self):
+    def test_failed_invitation_can_be_sent_later_on(self):
         poll = self.make_poll()
         with mock.patch('terminfinder.mail.EmailMessage.send', side_effect=OSError), \
                 self.assertLogs('terminfinder', 'ERROR'):
-            self.invite(poll, emails='eltern@example.org')
-        self.assertContains(self.client.get(self.url('poll_detail', poll.pk)), 'Einladung nicht verschickt')
-        self.client.post(self.url('remind', poll.pk))
-        self.assertEqual(mail.outbox[0].subject, 'Terminabstimmung: Fachkonferenz')
+            response = self.client.post(self.url('invite', poll.pk), {'emails': 'eltern@example.org'}, follow=True)
+        self.assertContains(response, 'Nicht verschickt: eltern@example.org')
+        self.assertContains(response, 'Einladung nicht verschickt')
+        self.assertContains(response, 'Fehlende Einladungen verschicken (1)')
+        self.client.post(self.url('send_mails', poll.pk, 'reminder'))
+        self.assertEqual(len(mail.outbox), 0)
+        self.client.post(self.url('send_mails', poll.pk, 'invitation'))
+        self.client.post(self.url('send_mails', poll.pk, 'invitation'))
+        self.assertEqual([m.subject for m in mail.outbox], ['Terminabstimmung: Fachkonferenz'])
+        self.assertNotContains(self.client.get(self.url('poll_detail', poll.pk)), 'Fehlende Einladungen')
+
+    def test_new_invitations_do_not_include_earlier_failures(self):
+        poll = self.make_poll()
+        Participant.objects.create(poll=poll, email='kaputt@example.org', invited=True)
+        self.invite(poll, emails='neu@example.org')
+        self.assertEqual([m.to for m in mail.outbox], [['neu@example.org']])
+
+    def test_aborted_run_does_not_invite_twice(self):
+        poll = self.make_poll()
+        # the web server stops the request while the second mail is being sent
+        with mock.patch('terminfinder.mail.EmailMessage.send', side_effect=[1, SystemExit]), \
+                self.assertRaises(SystemExit):
+            self.invite(poll, emails='a@example.org b@example.org c@example.org')
+        # nobody knows whether the second mail has been sent, so only the third one is missing
+        missing = poll.participants.get(invited_at=None)
+        self.client.post(self.url('send_mails', poll.pk, 'invitation'))
+        self.assertEqual([m.to for m in mail.outbox], [[missing.email]])
 
     def test_mail_server_not_reachable(self):
         poll = self.make_poll()
@@ -437,8 +462,124 @@ class InvitationTests(TerminfinderTestCase):
     def test_no_mails_after_the_end(self):
         poll = self.make_poll(deadline=day(-1))
         Participant.objects.create(poll=poll, email='eltern@example.org', invited=True)
-        self.client.post(self.url('remind', poll.pk))
+        for kind in ('invitation', 'reminder', 'final'):
+            self.client.post(self.url('send_mails', poll.pk, kind))
         self.invite(poll, [self.colleague])
+        self.assertEqual(len(mail.outbox), 0)
+
+
+class MailBatchTests(TerminfinderTestCase):
+    """Mails to many people are sent in batches (mails.js or one batch per click)."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.owner)
+        self.poll = self.make_poll()
+
+    def add_people(self, count, **data):
+        return [Participant.objects.create(poll=self.poll, email=f'p{number}@example.org', invited=True, **data)
+                for number in range(count)]
+
+    def send(self, kind='invitation', after=0):
+        response = self.client.post(self.url('send_mails', self.poll.pk, kind), {'after': after},
+                                    headers={'Accept': 'application/json'})
+        return response.json()
+
+    def recipients(self):
+        return [m.to[0] for m in mail.outbox]
+
+    def test_page_continues_after_the_first_batch(self):
+        emails = [f'p{number}@example.org' for number in range(23)]
+        response = self.client.post(self.url('invite', self.poll.pk), {'emails': ' '.join(emails)}, follow=True)
+        self.assertEqual(len(mail.outbox), 10)
+        run = response.context['mail_run']
+        self.assertEqual((run['kind'], run['sent'], run['remaining']), ('invitation', 10, 13))
+        self.assertContains(response, 'id="mail-continue"')
+        result = self.send(after=run['after'])
+        self.assertEqual((result['sent'], result['remaining']), (10, 3))
+        result = self.send(after=result['after'])
+        self.assertEqual((result['sent'], result['remaining'], result['error']), (3, 0, None))
+        self.assertEqual(sorted(self.recipients()), sorted(emails))
+        # opening the page again does not start anything
+        self.assertNotContains(self.client.get(self.url('poll_detail', self.poll.pk)), 'id="mail-continue"')
+
+    def test_without_javascript(self):
+        self.add_people(12)
+        url = self.url('send_mails', self.poll.pk, 'invitation')
+        run = self.client.post(url, follow=True).context['mail_run']
+        response = self.client.post(url, {'after': run['after']}, follow=True)
+        self.assertContains(response, '2 Einladungen wurden verschickt.')
+        self.assertIsNone(response.context['mail_run'])
+        self.assertEqual(len(set(self.recipients())), 12)
+
+    def test_run_does_not_start_much_later(self):
+        self.add_people(12)
+        url = self.url('send_mails', self.poll.pk, 'invitation')
+        self.client.post(url)
+        session = self.client.session
+        session['terminfinder_mail_run'] = {**session['terminfinder_mail_run'], 'time': 0}
+        session.save()
+        self.assertIsNone(self.client.get(self.url('poll_detail', self.poll.pk)).context['mail_run'])
+
+    def test_batch_ends_after_some_seconds(self):
+        self.add_people(5)
+        with mock.patch('terminfinder.mail.time.monotonic', side_effect=[0, 1, 15, 21]):
+            result = self.send()
+        self.assertEqual((result['sent'], result['remaining']), (2, 3))
+
+    def test_failed_mails_are_skipped_in_this_run_only(self):
+        people = self.add_people(2)
+        with mock.patch('terminfinder.mail.EmailMessage.send', side_effect=[OSError, 1]), \
+                self.assertLogs('terminfinder', 'ERROR'):
+            result = self.send()
+        self.assertEqual((result['sent'], result['failed'], result['remaining']), (1, ['p0@example.org'], 0))
+        self.assertEqual(self.send(after=result['after'])['sent'], 0)
+        self.assertEqual(self.send()['sent'], 1)
+        self.assertEqual(self.recipients(), [people[0].email])
+
+    def test_throttling(self):
+        people = self.add_people(3)
+        error = GraphMailError('slow down', status=429, retry_after=45)
+        with mock.patch('terminfinder.mail.EmailMessage.send', side_effect=[1, error]), \
+                self.assertLogs('terminfinder', 'WARNING'):
+            result = self.send()
+        self.assertEqual((result['sent'], result['failed'], result['remaining'], result['wait']), (1, [], 2, 45))
+        self.assertEqual(result['after'], people[0].pk)
+        self.assertEqual(self.send(after=result['after'])['sent'], 2)
+
+    def test_second_tab_does_not_send_the_same_mail(self):
+        person, = self.add_people(1)
+
+        def other_tab(poll, kind, group):
+            Participant.objects.filter(pk=person.pk).update(invited_at=timezone.now())
+            return _reserve(poll, kind, group)
+
+        with mock.patch('terminfinder.mail._reserve', other_tab):
+            result = self.send()
+        self.assertEqual((result['sent'], result['failed'], result['remaining']), (0, [], 0))
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_failed_reminder_keeps_the_time_of_the_last_one(self):
+        before = timezone.now() - timedelta(days=2)
+        person, = self.add_people(1, invited_at=before, reminded_at=before)
+        with mock.patch('terminfinder.mail.EmailMessage.send', side_effect=OSError), \
+                self.assertLogs('terminfinder', 'ERROR'):
+            self.send('reminder')
+        person.refresh_from_db()
+        self.assertEqual(person.reminded_at, before)
+        self.assertEqual(self.send('reminder')['sent'], 1)
+        self.assertIn('Erinnerung', mail.outbox[0].subject)
+
+    def test_only_the_owner_can_send(self):
+        self.add_people(1)
+        url = self.url('send_mails', self.poll.pk, 'invitation')
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertEqual(self.client.post(self.url('send_mails', self.poll.pk, 'x')).status_code, 404)
+        for user, status in ((self.colleague, 404), (self.admin, 404), (self.pupil, 403)):
+            self.client.force_login(user)
+            self.assertEqual(self.client.post(url).status_code, status)
+        self.client.logout()
+        self.assertEqual(self.client.post(url).status_code, 302)
         self.assertEqual(len(mail.outbox), 0)
 
 
@@ -472,6 +613,46 @@ class FinalDateTests(TerminfinderTestCase):
         self.client.post(self.url('reopen', poll.pk))
         poll.refresh_from_db()
         self.assertTrue(poll.is_open)
+
+    def test_missing_mails_can_be_sent_later_on(self):
+        poll = self.make_poll()
+        for address in ('a@example.org', 'b@example.org', 'B@example.org'):
+            Participant.objects.create(poll=poll, email=address, invited=True)
+        with mock.patch('terminfinder.mail.EmailMessage.send', side_effect=[1, OSError]), \
+                self.assertLogs('terminfinder', 'ERROR'):
+            self.finalize(poll, poll.options.first(), notify='1')
+        page = self.client.get(self.url('poll_detail', poll.pk))
+        self.assertContains(page, 'Noch nicht per E-Mail informiert (1 von 2)')
+        self.assertContains(page, 'Fehlende informieren (1)')
+        for _ in range(2):
+            self.client.post(self.url('send_mails', poll.pk, 'final'))
+        self.assertEqual([m.to for m in mail.outbox], [['b@example.org']])
+        self.assertContains(self.client.get(self.url('poll_detail', poll.pk)), 'sind informiert (2)')
+
+    def test_many_people_and_new_date(self):
+        poll = self.make_poll()
+        for number in range(12):
+            Participant.objects.create(poll=poll, email=f'p{number}@example.org', invited=True)
+        first, second = poll.options.all()
+        self.finalize(poll, first, notify='1')
+        self.assertEqual(len(mail.outbox), 10)
+        self.client.post(self.url('reopen', poll.pk))
+        # the rest of the first run is obsolete
+        response = self.client.post(self.url('send_mails', poll.pk, 'final'), headers={'Accept': 'application/json'})
+        self.assertIn('nicht mehr festgelegt', response.json()['error'])
+        mail.outbox.clear()
+        self.finalize(poll, second, notify='1')
+        self.client.post(self.url('send_mails', poll.pk, 'final'))
+        self.assertEqual(len({m.to[0] for m in mail.outbox}), 12)
+        self.assertEqual(len(mail.outbox), 12)
+        self.assertTrue(all(str(second) in m.body for m in mail.outbox))
+
+    def test_inform_later_on(self):
+        poll = self.make_poll()
+        Participant.objects.create(poll=poll, email='a@example.org', invited=True)
+        self.finalize(poll, poll.options.first())
+        self.assertContains(self.client.get(self.url('poll_detail', poll.pk)), 'Alle informieren (1)')
+        self.assertEqual(len(mail.outbox), 0)
 
     def test_foreign_option_is_rejected(self):
         poll, other = self.make_poll(), self.make_poll()
