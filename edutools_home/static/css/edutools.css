@@ -345,6 +345,7 @@ a.ec-qr-thumb:hover { border-color: var(--ec-accent); }
 .ec-choice:has(input:disabled) { opacity: .5; cursor: default; background: #f4f6fb; border-color: var(--ec-line); }
 .ec-order-row { display: grid; grid-template-columns: 1fr 5rem auto; gap: .5rem; align-items: center; }
 .ec-order-row.is-single { grid-template-columns: 1fr auto; }
+.ec-order-row.is-combo { grid-template-columns: 1fr 1fr 5rem auto; }
 
 /* Terminfinder */
 .ec-poll-final {
@@ -857,8 +858,8 @@ body.ec-present .ec-exit-present { display: inline-flex; }
   .ec-poll-table tbody th, .ec-poll-table tfoot th, .ec-poll-table thead th:first-child { min-width: 105px; max-width: 125px; }
   .ec-choice { grid-template-columns: auto 1fr; }
   .ec-choice .form-check-input { grid-row: span 2; }
-  .ec-order-row, .ec-order-row.is-single { grid-template-columns: 1fr auto; }
-  .ec-order-row > [name="name"] { grid-column: 1 / -1; }
+  .ec-order-row, .ec-order-row.is-single, .ec-order-row.is-combo { grid-template-columns: 1fr auto; }
+  .ec-order-row > :is([name="name"], [name="offer_1"], [name="offer_2"]) { grid-column: 1 / -1; }
 
   .ec-mkr-columns { grid-template-columns: repeat(6, min(86vw, 340px)); scroll-snap-type: x proximity; margin-inline: -.75rem; padding-inline: .75rem; }
   .ec-mkr-column { scroll-snap-align: center; }
