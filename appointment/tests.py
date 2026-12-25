@@ -46,7 +46,7 @@ class AppointmentTestCase(TestCase):
 
     def make_admin(self):
         user = User.objects.create_user('sekretariat', password='pw')
-        user.groups.add(Group.objects.create(name='appointment_admin'))
+        user.groups.add(Group.objects.get(name='appointment_admin'))
         self.client.force_login(user)
         return user
 
