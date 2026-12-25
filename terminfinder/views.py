@@ -340,13 +340,16 @@ def personal_vote(request, token):
 
 
 def _vote(request, poll, participant=None, user=None, personal=False):
+    # the page that was opened, built from the stored tokens
+    own_url = (reverse('terminfinder:personal_vote', args=[participant.token]) if personal
+               else reverse('terminfinder:poll_vote', args=[poll.token]))
     is_open = poll.is_open
     form = None
     limited = False
     if request.method == 'POST':
         if not is_open:
             messages.error(request, 'Die Abstimmung ist beendet, die Antwort wurde nicht gespeichert.')
-            return redirect(request.path)
+            return redirect(own_url)
         form = VoteForm(request.POST, poll=poll, participant=participant, user=user)
         limited = not request.user.is_authenticated and is_ratelimited(
             request, group='terminfinder.vote.ip', key='ip', rate=VOTE_RATELIMIT_IP, method='POST', increment=True)
@@ -355,7 +358,7 @@ def _vote(request, poll, participant=None, user=None, personal=False):
             participant = form.save()
             messages.success(request, 'Vielen Dank, die Antwort ist gespeichert.')
             if not is_new_guest:
-                return redirect(request.path)
+                return redirect(own_url)
             _mail_personal_link(request, participant)
             return redirect('terminfinder:personal_vote', token=participant.token)
     elif is_open:

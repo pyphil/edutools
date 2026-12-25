@@ -4,7 +4,7 @@ import json
 from email import message_from_bytes, policy
 from unittest import mock
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 from django.core.mail import EmailMessage, get_connection, send_mail
 from django.test import SimpleTestCase, override_settings
@@ -27,7 +27,7 @@ class FakeGraph:
 
     def __call__(self, request, timeout):
         assert timeout
-        if 'login.microsoftonline.com' in request.full_url:
+        if urlsplit(request.full_url).hostname == 'login.microsoftonline.com':
             self.token_requests.append(request)
             if self.token_error:
                 raise self.token_error
