@@ -191,6 +191,13 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            # Transactions take the write lock right away and wait for each other. By default, a transaction
+            # that starts with a query fails with "database is locked" if somebody else is writing.
+            'transaction_mode': 'IMMEDIATE',
+            # seconds to wait for the lock
+            'timeout': 20,
+        },
     }
 }
 

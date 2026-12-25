@@ -8,6 +8,7 @@ from django.utils import timezone
 from accounts.mail import build_absolute_link, get_sender_address
 
 from .ics import build_ics
+from .models import Participant
 from .people import user_email, user_name
 
 logger = logging.getLogger(__name__)
@@ -25,8 +26,11 @@ def _subject(prefix, poll):
     return f'{prefix}: {" ".join(poll.title.split())}'
 
 
-def _send(mails):
-    """Send [(participant, EmailMessage)] over one connection. Returns (delivered participants, failed count)."""
+def _send(mails, on_delivered=None):
+    """
+    Send [(participant, EmailMessage)] over one connection. Returns (delivered participants, failed count).
+    on_delivered(participant) is called directly after each mail.
+    """
     delivered = []
     try:
         with get_connection() as connection:
@@ -34,12 +38,21 @@ def _send(mails):
                 message.connection = connection
                 try:
                     message.send()
-                    delivered.append(participant)
                 except Exception:
                     logger.exception('Mail to participant %s could not be sent.', participant.pk)
+                    continue
+                delivered.append(participant)
+                if on_delivered:
+                    on_delivered(participant)
     except Exception:
         logger.exception('No connection to the mail server.')
     return delivered, len(mails) - len(delivered)
+
+
+def _mark_as_sent(participant):
+    # update() does not fail if the participant has been deleted in the meantime
+    field = 'reminded_at' if participant.invited_at else 'invited_at'
+    Participant.objects.filter(pk=participant.pk).update(**{field: timezone.now()})
 
 
 def send_invitations(request, poll, participants, reminder=False):
@@ -72,14 +85,8 @@ def send_invitations(request, poll, participants, reminder=False):
             _subject('Erinnerung Terminabstimmung' if remind else 'Terminabstimmung', poll),
             '\n'.join(lines), sender, [participant.email], reply_to=reply_to,
         )))
-    delivered, failed = _send(mails)
-    now = timezone.now()
-    for participant in delivered:
-        if participant.invited_at:
-            participant.reminded_at = now
-        else:
-            participant.invited_at = now
-        participant.save(update_fields=['invited_at', 'reminded_at'])
+    # saved after every mail: if the web server aborts a long run, nobody is invited twice later on
+    delivered, failed = _send(mails, on_delivered=_mark_as_sent)
     return len(delivered), failed
 
 

@@ -426,6 +426,18 @@ class InvitationTests(TerminfinderTestCase):
         self.client.post(self.url('remind', poll.pk))
         self.assertEqual(mail.outbox[0].subject, 'Terminabstimmung: Fachkonferenz')
 
+    def test_aborted_run_does_not_invite_twice(self):
+        poll = self.make_poll()
+        # the web server stops the request while the second mail is being sent
+        with mock.patch('terminfinder.mail.EmailMessage.send', side_effect=[1, SystemExit]), \
+                self.assertRaises(SystemExit):
+            self.invite(poll, emails='a@example.org b@example.org')
+        self.assertEqual(poll.participants.filter(invited_at__isnull=False).count(), 1)
+        invited = poll.participants.get(invited_at__isnull=False)
+        self.client.post(self.url('remind', poll.pk))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertNotEqual(mail.outbox[0].to, [invited.email])
+
     def test_mail_server_not_reachable(self):
         poll = self.make_poll()
         with mock.patch('django.core.mail.backends.locmem.EmailBackend.open', side_effect=OSError), \
