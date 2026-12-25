@@ -124,7 +124,8 @@
       preview.dataset.rendered = '1';
       var canvas = preview.querySelector('canvas');
       if (!preview.dataset.pdfUrl || !canvas) { return; }
-      pdfjsLib.getDocument(preview.dataset.pdfUrl).promise.then(function (pdf) {
+      // isEvalSupported: false prevents script execution by crafted PDFs (CVE-2024-4367)
+      pdfjsLib.getDocument({ url: preview.dataset.pdfUrl, isEvalSupported: false }).promise.then(function (pdf) {
         return pdf.getPage(1);
       }).then(function (page) {
         var width = preview.clientWidth || 280;

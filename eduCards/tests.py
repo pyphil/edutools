@@ -701,6 +701,16 @@ class StaticAssetTests(EduCardsTestCase):
         missing = sorted(p for p in paths if not finders.find(p))
         self.assertEqual(missing, [])
 
+    def test_pdf_preview_disables_eval(self):
+        """The bundled pdf.js is only safe against CVE-2024-4367 with isEvalSupported: false."""
+        from django.contrib.staticfiles import finders
+
+        with open(finders.find('eduCards/board.js'), encoding='utf-8') as script:
+            calls = [line for line in script if 'getDocument(' in line]
+        self.assertTrue(calls)
+        for call in calls:
+            self.assertIn('isEvalSupported: false', call)
+
 
 class HomeTileTests(EduCardsTestCase):
     def test_home_page_links_to_educards_with_icon(self):
