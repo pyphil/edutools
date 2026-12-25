@@ -88,6 +88,11 @@ LOGGING = {
             'level': 'INFO',
             'propagate': False,
         },
+        'eduCards': {
+            'handlers': ['console', 'file'] if LOG_FILE else ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
         'devicelist': {
             'handlers': ['console', 'file'] if LOG_FILE else ['console'],
             'level': 'INFO',
