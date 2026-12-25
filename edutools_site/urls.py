@@ -58,6 +58,7 @@ urlpatterns = [
     path('activity/', include('activity.urls')),
     path('clubs/', include('clubs.urls')),
     path('educards/', include('eduCards.urls')),
+    path('terminfinder/', include('terminfinder.urls')),
     path("ckeditor5/", include('django_ckeditor_5.urls')),
     path('logo/<filename>', views.get_logo, name='get_logo'),
     path('dsb/', include('dsb.urls')),

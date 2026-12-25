@@ -65,6 +65,11 @@ LOGGING = {
             'level': 'INFO',
             'propagate': False,
         },
+        'terminfinder': {
+            'handlers': ['console', 'file'] if LOG_FILE else ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
         'django.contrib.auth': {
             'handlers': ['console', 'file'] if LOG_FILE else ['console'],
             'level': 'WARNING',
@@ -98,6 +103,7 @@ INSTALLED_APPS = [
     'activity',
     'clubs',
     'eduCards',
+    'terminfinder',
     'dsb',
     'upload',
     'django_ckeditor_5',
