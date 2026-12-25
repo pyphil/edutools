@@ -1,3 +1,4 @@
+import re
 import tempfile
 from io import StringIO
 from pathlib import Path
@@ -14,6 +15,7 @@ from django.urls import reverse
 
 from accounts.models import UserProfile
 from activity.models import ActivitySetting
+from dsb.models import Key
 from WLANCodesWebApp.models import Config
 
 from .groups import DEFAULT_GROUPS
@@ -280,6 +282,21 @@ class SharedDesignTests(TestCase):
 				for target in ('change_user', 'userprofiles', 'edutools_settings', 'admin:index'):
 					self.assertIn(f'href="{reverse(target)}"', html)
 				self.assertIn(f'action="{reverse("logout")}"', html)
+
+	def test_app_header_shows_the_icon_of_the_start_page_tile(self):
+		self.staff.groups.set(Group.objects.all())
+		Key.objects.get_or_create(key='abc')
+		self.client.force_login(self.staff)
+		home = self.client.get('/').content.decode()
+		tiles = re.findall(r'<a href="([^"]+)" class="ec-tile ec-launch".*?<img src="([^"]+)"', home, re.S)
+		self.assertEqual(len(tiles), home.count('ec-tile ec-launch'))
+		self.assertGreater(len(tiles), 0)
+		for url, icon in tiles:
+			with self.subTest(url=url):
+				html = self.client.get(url, follow=True).content.decode()
+				brand = re.search(r'<a class="ec-brand".*?</a>', html, re.S)
+				self.assertIsNotNone(brand)
+				self.assertIn(f'<img src="{icon}"', brand.group())
 
 	def test_administration_links_only_for_staff(self):
 		user = User.objects.create_user('lehrkraft', password='pw')

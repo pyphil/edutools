@@ -1,7 +1,8 @@
 {% extends 'edutools_shell.html' %}
+{% load static %}
 {% block title %}WLAN-Codes{% endblock title %}
 {% block app_url %}{% url 'codes' %}{% endblock app_url %}
-{% block app_icon %}bi-router-fill{% endblock app_icon %}
+{% block app_mark %}<img src="{% static 'images/wlan-codes-128px.png' %}" alt="">{% endblock app_mark %}
 {% block app_name %}WLAN-Codes{% endblock app_name %}
 
 {% block app_nav %}

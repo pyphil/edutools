@@ -1,7 +1,8 @@
 {% extends 'edutools_shell.html' %}
+{% load static %}
 {% block title %}Angebote{% endblock title %}
 {% block app_url %}{% url 'activity' %}{% endblock app_url %}
-{% block app_icon %}bi-stars{% endblock app_icon %}
+{% block app_mark %}<img src="{% static 'images/activities.png' %}" alt="">{% endblock app_mark %}
 {% block app_name %}Angebote{% endblock app_name %}
 
 {% block app_nav %}

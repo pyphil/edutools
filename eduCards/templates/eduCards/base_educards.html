@@ -1,8 +1,9 @@
 {% extends 'edutools_shell.html' %}
+{% load static %}
 {% block title %}eduCards{% endblock title %}
 {% block app_head %}<meta name="csrf-token" content="{{ csrf_token }}">{% endblock app_head %}
 {% block app_url %}{% url 'eduCards:cards_page_list' %}{% endblock app_url %}
-{% block app_icon %}bi-stickies-fill{% endblock app_icon %}
+{% block app_mark %}<img src="{% static 'images/educards.png' %}" alt="">{% endblock app_mark %}
 {% block app_name %}eduCards{% endblock app_name %}
 
 {% block app_actions %}

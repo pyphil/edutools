@@ -115,7 +115,7 @@ code { color: #a21caf; }
   width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: #fff;
   background: linear-gradient(135deg, #6366f1, #a855f7); box-shadow: 0 2px 6px rgba(99, 102, 241, .35);
 }
-.ec-brand img { height: 30px; width: auto; object-fit: contain; }
+.ec-brand img { flex: none; width: 32px; height: 32px; object-fit: contain; border-radius: 8px; }
 .ec-topbar .ec-spacer { flex: 1; }
 .ec-topbar .btn { border-radius: 999px; }
 .ec-brand { min-width: 0; }
