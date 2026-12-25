@@ -11,6 +11,7 @@ class AppointmentCustomAdmin(admin.ModelAdmin):
                     'primary_school',
                     'parents_name',
                     'email',
+                    'reminder_sent_at',
                 )
 
     # enable results filtering

@@ -1,51 +1,52 @@
 {% extends 'edutools_base.html' %}
+{% block title %}eduTools Settings{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
+<div class="ec-head"><div class="ec-head-text">
+  <h1>eduTools Settings</h1>
+  <p>Angaben zur Institution, Rechtliches und Texte rund um die Anmeldung</p>
+</div></div>
 
-<div class="container mt-5 mb-5" style="max-width: 900px;">
-    <h2 class="mb-4">eduTools Settings</h2>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+  {% endif %}
 
-    {% if messages %}
-        {% for message in messages %}
-            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Schließen"></button>
-            </div>
-        {% endfor %}
-    {% endif %}
+  <div class="card mb-4">
+    <div class="card-header">Institution</div>
+    <div class="card-body">
+      {% include 'includes/edutools_settings_field.html' with field=form.institution %}
+      {% include 'includes/edutools_settings_field.html' with field=form.logo %}
+    </div>
+  </div>
 
-    <form method="post">
-        {% csrf_token %}
-        {% if form.non_field_errors %}
-            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
-        {% endif %}
+  <div class="card mb-4">
+    <div class="card-header">Rechtliches</div>
+    <div class="card-body">
+      {% include 'includes/edutools_settings_field.html' with field=form.legal_notice %}
+      {% include 'includes/edutools_settings_field.html' with field=form.privacy_policy %}
+    </div>
+  </div>
 
-        <div class="card shadow-sm mb-4">
-            <div class="card-header"><b>Rechtliches</b></div>
-            <div class="card-body">
-                {% include 'includes/edutools_settings_field.html' with field=form.legal_notice %}
-                {% include 'includes/edutools_settings_field.html' with field=form.privacy_policy %}
-            </div>
-        </div>
+  <div class="card mb-4">
+    <div class="card-header">Login</div>
+    <div class="card-body">
+      {% include 'includes/edutools_settings_field.html' with field=form.login_hint %}
+    </div>
+  </div>
 
-        <div class="card shadow-sm mb-4">
-            <div class="card-header"><b>Login</b></div>
-            <div class="card-body">
-                {% include 'includes/edutools_settings_field.html' with field=form.login_hint %}
-            </div>
-        </div>
+  <div class="card mb-4">
+    <div class="card-header">Registrierung</div>
+    <div class="card-body">
+      {% include 'includes/edutools_settings_field.html' with field=form.registration_mail_text %}
+    </div>
+  </div>
 
-        <div class="card shadow-sm mb-4">
-            <div class="card-header"><b>Registrierung</b></div>
-            <div class="card-body">
-                {% include 'includes/edutools_settings_field.html' with field=form.registration_mail_text %}
-            </div>
-        </div>
-
-        <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Speichern</button>
-            <a href="{% url 'edutools_home' %}" class="btn btn-secondary">Abbrechen</a>
-        </div>
-    </form>
-</div>
-
+  <div class="ec-actions ec-form-actions">
+    <button type="submit" class="btn btn-primary">Speichern</button>
+    <a href="{% url 'edutools_home' %}" class="btn btn-secondary">Abbrechen</a>
+  </div>
+</form>
 {% endblock content %}

@@ -1,12 +1,13 @@
-{% extends 'buchungstool_base.html' %}
-{% block content %}
+{% extends 'buchungstool_settings_base.html' %}
 
-<h3>Hinweis auf der Frotseite konfigurieren</h3>
-<form method="post">
-  {% csrf_token %}
-  {{ form.media }}
-  {{ form.as_p }}
-  <button class="btn btn-primary">Speichern</button>
+{% block settings_content %}
+<div class="ec-head"><div class="ec-head-text"><h1>Hinweis auf der Frontseite konfigurieren</h1></div></div>
+<form method="post" class="card ec-form">
+  <div class="card-body">
+    {% csrf_token %}
+    {{ form.media }}
+    {{ form.as_p }}
+    <button class="btn btn-primary">Speichern</button>
+  </div>
 </form>
-
-{% endblock content %}
+{% endblock settings_content %}

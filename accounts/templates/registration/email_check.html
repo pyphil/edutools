@@ -1,44 +1,43 @@
-{% extends 'edutools_base.html' %}  
+{% extends 'edutools_base.html' %}
+{% block title %}Registrierung{% endblock title %}
+{% block main_class %}ec-main ec-main-sm container{% endblock main_class %}
+
 {% block content %}
-
-<form method="post">
-  {% csrf_token %}
-  <div class="row justify-content-center m-0">
-    <div class="card shadow" style="width: 800px;">
-      <div class="card-body">
-        <h4 class="mb-4">Registrierung</h4>
-        <form method="POST">
-          <p>Bitte gib hier deine Dienstmailadresse an. Im ersten Schritt überprüfen wir, ob es sich 
-            um eine gültige Dienstmail-Adresse handelt und senden dir einen Link zur Registrierung.
-          </p>
-          <p>E-Mail (nur Dienstmail-Adressen): <input class="form-control" name="mail"></p>
-          {% if email_error == "not_allowed" %}
-            <div class="alert alert-danger">
-              <strong>Diese E-Mail-Adresse ist keine gültige Dienstmailadresse.</strong>
-            </div>
-          {% endif %}
-          {% if email_error == "already_used" %}
-            <div class="alert alert-danger">
-              <strong>
-                Diese Dienstmailadresse wurde bereits für ein Konto genutzt. Nutze die Funktion<br>
-                <i><a href="{% url 'password_reset' %}">Passwort oder Benutzernamen vergessen?</a></i>
-              </strong>
-            </div>
-          {% endif %}
-          {% if email_error == "mail_failed" %}
-            <div class="alert alert-danger">
-              <strong>
-                Die E-Mail mit dem Registrierungslink konnte leider nicht versendet werden.
-                Bitte versuche es später erneut oder wende dich an die Administration.
-              </strong>
-            </div>
-          {% endif %}
-          <button type="submit" class="btn btn-primary mt-2">Absenden</button>
-          <a href="{% url 'codes' %}" class="btn btn-secondary mt-2">Abbrechen</a>
-        </form>
+<div class="card">
+  <div class="card-body p-4">
+    <h1 class="h4 fw-bold">Registrierung</h1>
+    <p class="text-secondary">
+      Bitte gib hier deine Dienstmailadresse an. Im ersten Schritt überprüfen wir, ob es sich
+      um eine gültige Dienstmail-Adresse handelt und senden dir einen Link zur Registrierung.
+    </p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label" for="id_mail">E-Mail (nur Dienstmail-Adressen)</label>
+        <input class="form-control" name="mail" id="id_mail" inputmode="email" autocapitalize="none" autocomplete="email">
       </div>
-    </div>
+      {% if email_error == "not_allowed" %}
+        <div class="alert alert-danger">
+          <strong>Diese E-Mail-Adresse ist keine gültige Dienstmailadresse.</strong>
+        </div>
+      {% endif %}
+      {% if email_error == "already_used" %}
+        <div class="alert alert-danger">
+          <strong>Diese Dienstmailadresse wurde bereits für ein Konto genutzt. Nutze die Funktion
+          <a href="{% url 'password_reset' %}">Passwort oder Benutzernamen vergessen?</a></strong>
+        </div>
+      {% endif %}
+      {% if email_error == "mail_failed" %}
+        <div class="alert alert-danger">
+          <strong>Die E-Mail mit dem Registrierungslink konnte leider nicht versendet werden.
+          Bitte versuche es später erneut oder wende dich an die Administration.</strong>
+        </div>
+      {% endif %}
+      <div class="ec-actions ec-form-actions">
+        <button type="submit" class="btn btn-primary">Absenden</button>
+        <a href="{% url 'login' %}" class="btn btn-secondary">Abbrechen</a>
+      </div>
+    </form>
   </div>
-</form>
-
+</div>
 {% endblock content %}

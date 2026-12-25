@@ -1,22 +1,30 @@
 {% extends 'base.html' %}
-{% block content %}
+{% block title %}Schüler:innen löschen{% endblock title %}
+{% block main_class %}ec-main ec-main-sm container{% endblock main_class %}
 
-<h1>Schüler:innen löschen:</h1>
-  <form method="post">
+{% block content %}
+<form method="post" class="card">
+  <div class="card-body p-4">
     {% csrf_token %}
+    <h1 class="h4 fw-bold mb-3">Schüler:innen löschen</h1>
     {% if alert_delete_all %}
       <div class="alert alert-danger">
-        Bei dieser Aktion werden alle Datensätze gelöscht. Die Codes werden dabei nicht auf die 
+        Bei dieser Aktion werden alle Datensätze gelöscht. Die Codes werden dabei nicht auf die
         Löschliste gesetzt, da davon ausgegangen wird, dass der Controller komplett bereinigt wird.<br><br>
         <strong>Sicher, dass alle Datensätze gelöscht werden sollen?</strong>
       </div>
-      <button type="submit" name="delete_all" value="delete_all" class="btn btn-danger">Löschen</button>
     {% else %}
-      <p>Soll folgender Datensatz gelöscht werden?:</p>
-      <p>{{ name }}, {{ firstname }}, {{ group }}</p>
-      <button type="submit" name="delete" value="{{ student_id }}" class="btn btn-danger">Löschen</button>
+      <p>Soll folgender Datensatz gelöscht werden?</p>
+      <p class="fw-semibold">{{ name }}, {{ firstname }}, {{ group }}</p>
     {% endif %}
+    <div class="ec-actions ec-form-actions">
+      {% if alert_delete_all %}
+        <button type="submit" name="delete_all" value="delete_all" class="btn btn-danger">Löschen</button>
+      {% else %}
+        <button type="submit" name="delete" value="{{ student_id }}" class="btn btn-danger">Löschen</button>
+      {% endif %}
       <a href="javascript:history.back()" class="btn btn-secondary">Abbrechen</a>
-  </form>
-
+    </div>
+  </div>
+</form>
 {% endblock content %}

@@ -1,16 +1,17 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Upload</title>  
-  </head>
-  <body>
-    <h1>UPLOAD LAUFBAND</h1>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button>SUBMIT</button>
-    </form>
-  </body>
-</html>
+{% extends 'edutools_shell.html' %}
+{% block title %}Upload Laufband{% endblock title %}
+{% block home_link %}{% endblock home_link %}
+{% block app_icon %}bi-cloud-upload{% endblock app_icon %}
+{% block app_name %}Upload Laufband{% endblock app_name %}
+{% block user_menu %}{% endblock user_menu %}
+{% block main_class %}ec-main ec-main-sm container{% endblock main_class %}
+
+{% block content %}
+<form method="post" class="card ec-form">
+  <div class="card-body">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">Absenden</button>
+  </div>
+</form>
+{% endblock content %}

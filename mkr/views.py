@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect
+from .competences import build_columns
 from .forms import KompetenzkarteForm
 from .models import Kompetenzkarte, Fach
 from django.http import FileResponse
@@ -54,7 +55,11 @@ def home(request):
         switch = "on"
 
     return render(request, 'mkr.html', {
-        'mkr_objects': mkr_objects,
+        'columns': build_columns(
+            mkr_objects.select_related('fach', 'user', 'last_user'),
+            open_all=switch == "on",
+            open_matches=bool(selected_fach or selected_jgst),
+        ),
         'cookiebanner': cookiebanner,
         'faecher': Fach.objects.all(),
         'selected_fach': selected_fach,

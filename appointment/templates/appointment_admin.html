@@ -1,139 +1,80 @@
-{% extends 'edutools_base.html' %}
+{% extends 'appointment_admin_base.html' %}
+{% block title %}Terminverwaltung{% endblock title %}
+
 {% block content %}
-<style>
-  .print-only {
-  display: none !important;
-  }
-
-  @media print {
-    body {
-      background-image: none;
-    }
-    body > * {
-      display: none !important;
-    }
-    .printable,
-    .print-only {
-      display: block !important;
-    }
-    /* Hide all buttons when printing */
-    button,
-    .ms-auto {
-      display: none !important;
-    }   
-  }
-</style>
-
-<div class="container">
-  <div class="card">
-    <div class="card-body">
-      <ul class="nav justify-content-center nav-underline">
-        <li class="nav-item">
-          <a class="nav-link" aria-current="page" href="{% url 'appointment' %}">Terminbuchung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'create_appointment' %}">Terminerstellung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link active" href="{% url 'appointment_admin' %}">Terminverwaltung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_email' %}">E-Mail</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_settings' %}">Einstellungen</a>
-        </li>
-      </ul>
-    </div>
+<div class="ec-head ec-noprint">
+  <div class="ec-head-text">
+    <h1>Terminverwaltung</h1>
+    <p>Gesamtzahl aller Buchungen: <b>{{ all_bookings_count }}</b></p>
+  </div>
+  <div class="ec-actions">
+    <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Terminliste drucken</button>
+    {% if past_count %}
+      <a class="btn btn-outline-danger" href="{% url 'delete_past_appointments' %}"><i class="bi bi-trash3"></i> Vergangene Termine löschen ({{ past_count }})</a>
+    {% endif %}
   </div>
 </div>
 
-<div class="container mt-3">
-  {% for message in messages %}
-    <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}">{{ message }}</div>
-  {% endfor %}
-  <div class="card">
-    <div class="card-body">
-      <div class="hstack gap-3">
-        <form>
-          <select name="select" class="form-select" style="width: 300px;" onchange="this.form.submit()">
-            {% if not dates %}
-            <option selected>Terminauswahl</option>
-            {% endif %}
-            {% for date in dates %}
-            <option value="{{ date|date:'c' }}" {% if date|date:'c' == current_date|date:'c' %} selected {% endif %}>{{ date|date:"l, d. F Y" }}</option>
-            {% endfor %}
-          </select>
-        </form>
-        <form method="post" class="ms-3">
-          {% csrf_token %}
-          <input type="hidden" name="toggle_day" value="1">
-          <input type="hidden" name="select" value="{{ current_date|date:'c' }}">
-          <div class="form-check form-switch">
-            <input class="form-check-input" type="checkbox" role="switch" id="dayHiddenSwitch" name="day_hidden" {% if day_hidden %}checked{% endif %} onchange="this.form.submit()">
-            <label class="form-check-label" for="dayHiddenSwitch">alle Termine dieses Tages sichtbar/unsichtbar machen</label>
-          </div>
-        </form>
-        <div class="vr"></div>
-        <div>
-          Gesamtzahl aller Buchungen: <b>{{ all_bookings_count }}</b>
-        </div>
-        <button class="btn btn-primary ms-auto" onclick="window.print()">Terminliste drucken</button>
-        {% if past_count %}
-          <a class="btn btn-outline-danger" href="{% url 'delete_past_appointments' %}">Vergangene Termine löschen ({{ past_count }})</a>
-        {% endif %}
-
-
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="container mt-5 pb-5 printable">
-    <h4>Terminübersicht für {{ current_date|date:'D, d.m.Y' }}</h4>
-    <!-- <form method="post"> -->
+<div class="card mb-4 ec-noprint">
+  <div class="card-body ec-filter">
+    <form>
+      <label class="form-label" for="id_select">Tag</label>
+      <select name="select" id="id_select" class="form-select" onchange="this.form.submit()">
+        {% if not dates %}<option selected>Terminauswahl</option>{% endif %}
+        {% for date in dates %}
+          <option value="{{ date|date:'c' }}" {% if date|date:'c' == current_date|date:'c' %}selected{% endif %}>{{ date|date:"l, d. F Y" }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    <form method="post">
       {% csrf_token %}
-      
-      <table class="table table-bordered" style="font-size: 12px;">
-        <tbody>
-            {% for appointment in appointments %}
-              {% ifchanged appointment.time %}
-                <tr>
-              {% endifchanged %}
-              <td>
-
-                </div>
-                {% if appointment.student_name %}
-                  <div class="hstack" style="font-size: larger;">
-                    <b>{{ appointment.time }}</b><br>
-                    <div class="ms-auto"><a class="btn btn-light" href="{% url 'edit_appointment' appointment.id %}"><i class="bi bi-pencil-square"></i></a> <a class="btn btn-light" href="{% url 'delete_appointment' appointment.id %}"><i class="bi bi-trash"></i></a></div>
-                  </div>
-                  <b>Kind:</b> {{ appointment.student_name }}<br>
-                  <b>Grundschule:</b> {{ appointment.primary_school }}<br>
-                  <b>Erz.:</b> {{ appointment.parents_name }}<br>
-                  <b>E-Mail:</b> {{ appointment.email }}<br>
-                  <b>Telefon:</b> {{ appointment.phone }}
-                {% else %}
-                  <form method="post">
-                    {% csrf_token %}
-                    <div class="hstack" style="font-size: larger;">
-                      <b>{{ appointment.time }}</b><br>
-                      <div class="ms-auto">
-                        {% if appointment.visible %}
-                          <button type="submit" class="btn btn-light" name="visible_id" value="{{ appointment.id }}"><i class="bi bi-eye"></i></button>
-                          {% else %}
-                          <button type="submit" class="btn btn-light" name="visible_id" value="{{ appointment.id }}"><i class="bi bi-eye-slash-fill"></i></button>
-                        {% endif %}  
-                          <a class="btn btn-light" href="{% url 'book_appointment' appointment.id %}"><i class="bi bi-pencil-square"></i></a>
-                          <a class="btn btn-light" href="{% url 'delete_appointment' appointment.id %}"><i class="bi bi-trash"></i></a>
-                      </div>
-                    </div>
-                  </form>
-                {% endif %}
-              </td>
-            {% endfor %}
-          
-        </tbody>
-      </table>
+      <input type="hidden" name="toggle_day" value="1">
+      <input type="hidden" name="select" value="{{ current_date|date:'c' }}">
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" role="switch" id="dayHiddenSwitch" name="day_hidden" {% if day_hidden %}checked{% endif %} onchange="this.form.submit()">
+        <label class="form-check-label" for="dayHiddenSwitch">alle Termine dieses Tages sichtbar/unsichtbar machen</label>
+      </div>
+    </form>
   </div>
+</div>
+
+{% if appointments %}
+  <h2 class="ec-section-title">Terminübersicht für {{ current_date|date:'D, d.m.Y' }}</h2>
+  {% regroup appointments by time as rows %}
+  {% for row in rows %}
+    <div class="ec-appt-row">
+      {% for appointment in row.list %}
+        <div class="ec-appt {% if appointment.student_name %}is-booked{% elif not appointment.visible %}is-hidden{% endif %}">
+          <div class="ec-appt-head">
+            <b>{{ appointment.time }}</b>
+            <span class="ec-appt-actions">
+              {% if appointment.student_name %}
+                <a class="ec-icon-btn" href="{% url 'edit_appointment' appointment.id %}" title="Bearbeiten" aria-label="Bearbeiten"><i class="bi bi-pencil-square"></i></a>
+              {% else %}
+                <form method="post">
+                  {% csrf_token %}
+                  <button type="submit" class="ec-icon-btn" name="visible_id" value="{{ appointment.id }}" title="{% if appointment.visible %}Sichtbar – verstecken{% else %}Versteckt – sichtbar machen{% endif %}" aria-label="{% if appointment.visible %}Sichtbar – verstecken{% else %}Versteckt – sichtbar machen{% endif %}"><i class="bi {% if appointment.visible %}bi-eye{% else %}bi-eye-slash-fill{% endif %}"></i></button>
+                </form>
+                <a class="ec-icon-btn" href="{% url 'book_appointment' appointment.id %}" title="Termin buchen" aria-label="Termin buchen"><i class="bi bi-pencil-square"></i></a>
+              {% endif %}
+              <a class="ec-icon-btn" href="{% url 'delete_appointment' appointment.id %}" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></a>
+            </span>
+          </div>
+          {% if appointment.student_name %}
+            <div><b>Kind:</b> {{ appointment.student_name }}</div>
+            <div><b>Grundschule:</b> {{ appointment.primary_school }}</div>
+            <div><b>Erz.:</b> {{ appointment.parents_name }}</div>
+            <div><b>E-Mail:</b> {{ appointment.email }}</div>
+            <div><b>Telefon:</b> {{ appointment.phone }}</div>
+            {% if appointment.reminder_sent_at %}<div class="ec-noprint"><b>Erinnerung verschickt:</b> {{ appointment.reminder_sent_at|date:'d.m.Y, H:i' }} Uhr</div>{% endif %}
+          {% else %}
+            <div class="text-secondary ec-noprint">{% if appointment.visible %}frei{% else %}versteckt{% endif %}</div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="ec-empty">Es sind noch keine Termine angelegt. <a href="{% url 'create_appointment' %}">Termine anlegen</a></div>
+{% endif %}
 {% endblock content %}

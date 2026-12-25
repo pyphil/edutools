@@ -19,12 +19,9 @@ from django_ckeditor_5.fields import CKEditor5Field
 
 class Setting(models.Model):
     name = models.CharField(max_length=50, blank=True)
-    institution = models.CharField(max_length=50, blank=True)
-    logo = models.FileField(blank=True, upload_to='logo/')
     # access_token = models.CharField(max_length=500, blank=True)
     student_access_token = models.CharField(max_length=500, blank=True)
     email_to = models.CharField(max_length=50, blank=True)
-    noreply_mail = models.CharField(max_length=50, blank=True)
     dsb_link = models.URLField(blank=True)
     mkr_link = models.URLField(blank=True)
     # email_host = models.CharField(max_length=50, blank=True)

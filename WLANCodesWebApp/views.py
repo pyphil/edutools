@@ -1,14 +1,27 @@
+import logging
+
 from django.shortcuts import render, redirect
 from .models import Student, Code, CodeDeletion, Config
 from .forms import StudentForm, MailForm
+from accounts.mail import get_sender_address
 from datetime import datetime
+from django.contrib import messages
 from django.core.mail import send_mail
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.admin.views.decorators import staff_member_required
 
+logger = logging.getLogger(__name__)
+
 
 def send_codes_and_mail(student_ids):
-    noreply = Config.objects.get(name="noreply-mail")
+    """Returns the students whose e-mail could not be sent.
+
+    Returns None without using up any codes if no sender address is configured.
+    """
+    sender = get_sender_address()
+    if not sender:
+        return None
+    failed = []
     for id in student_ids:
         student = Student.objects.get(id=id)
         oldcode = student.code
@@ -31,13 +44,36 @@ def send_codes_and_mail(student_ids):
         mail_text = mail_text.replace('#NAME#', student.firstname)
         mail_text = mail_text.replace('#CODE#', student.code)
 
-        send_mail(
-            'WLAN-CODE',
-            mail_text,
-            noreply,
-            [student.email],
-            fail_silently=True,
+        try:
+            sent = send_mail('WLAN-CODE', mail_text, sender, [student.email])
+        except Exception:
+            # continue with the other students
+            logger.exception("Wi-Fi code for student %s could not be sent.", student.pk)
+            failed.append(student)
+        else:
+            # nothing is sent and no error is raised if the student has no e-mail address
+            if not sent:
+                logger.error("Wi-Fi code for student %s was not sent, no e-mail address.", student.pk)
+                failed.append(student)
+    return failed
+
+
+def send_codes_with_messages(request, student_ids):
+    """Sends the codes, reports the result to the user and returns the alert number for the page."""
+    failed = send_codes_and_mail(student_ids)
+    if failed is None:
+        return 3
+    sent = len(student_ids) - len(failed)
+    if sent:
+        messages.success(request, f'WLAN-Codes per E-Mail versendet: {sent}')
+    if failed:
+        names = '; '.join(f'{student.name}, {student.firstname} ({student.group})' for student in failed)
+        messages.error(
+            request,
+            f'E-Mails mit WLAN-Code, die nicht versendet werden konnten: {len(failed)}. Betroffen: {names}. '
+            'Der neue Code ist bereits zugewiesen und steht in der Tabelle.'
         )
+    return 1
 
 
 def is_teacher(user):
@@ -177,8 +213,7 @@ def students(request, alert=None):
             else:
                 # check number of codes
                 if remaining_year >= len(student_ids):
-                    alert = 1
-                    send_codes_and_mail(student_ids)
+                    alert = send_codes_with_messages(request, student_ids)
                 else:
                     alert = 2
 
@@ -188,8 +223,7 @@ def students(request, alert=None):
                 # put one student in a list
                 student_ids = []
                 student_ids.append(request.POST.get('send'))
-                alert = 1
-                send_codes_and_mail(student_ids)
+                alert = send_codes_with_messages(request, student_ids)
             else:
                 alert = 2
 
@@ -201,8 +235,7 @@ def students(request, alert=None):
                 student_ids.append(student.id)
             # check number of codes
             if remaining_year >= len(student_ids):
-                alert = 1
-                send_codes_and_mail(student_ids)
+                alert = send_codes_with_messages(request, student_ids)
             else:
                 alert = 2
 

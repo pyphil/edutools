@@ -1,46 +1,40 @@
-{% extends 'base_mkr.html' %}  
-{% block content %}
+{% extends 'base_mkr.html' %}
+{% block title %}Lehrplanansicht{% endblock title %}
 
-<style> 
-  td, th {
-    border: 2px solid #dddddd;
-    text-align: left;
-    padding: 5px;
-  }
-  p {
-    margin-bottom: 5px;
-  }
+{% block extra_head %}
+<style>
+  /* Formatierung der Tabellen, die so nach Word kopiert werden */
+  .ec-copy td, .ec-copy th { border: 2px solid #dddddd; text-align: left; padding: 5px; }
+  .ec-copy p { margin-bottom: 5px; }
+  .ec-copy h3 { font-size: 1.4rem; }
+  .ec-copy h4 { font-size: 1.15rem; }
 </style>
+{% endblock extra_head %}
 
-<h2>Lehrplanansicht</h2>
+{% block content %}
+<div class="ec-head ec-noprint"><div class="ec-head-text"><h1>Lehrplanansicht</h1></div></div>
 
-<div class="alert alert-info">
+<div class="alert alert-info ec-noprint">
   Hier können alle Karten, gefiltert nach Fach, in einer Druckansicht für den internen Lehrplan kopiert werden:<br>
   1. Fach auswählen.<br>
   2. In den Text klicken, um automatisch alles zu markieren.<br>
   3. Text kopieren und im Word-Dokument einfügen.
 </div>
 
-<form>
-  <div class="row align-items-center mb-3">
-    <div class="col-auto">
-      <label for="fach_filter_select">Filter nach Fach:</label>
-      <select name="fach_filter" id="fach_filter_select" class="form-select form-select-sm" style="width: 250px" onchange="this.form.submit()">
-        <option value=0 selected>Alle Fächer</option>
-        {% for fach in faecher %}
-          {% if fach.fach == selected_fach %}
-            <option value="{{ fach }}" selected>{{ fach }}</option>
-          {% else %}
-            <option value="{{ fach }}">{{ fach }}</option>
-          {% endif %}
-        {% endfor %}
-      </select>
-    </div>
+<form class="card mb-4 ec-noprint">
+  <div class="card-body">
+    <label class="form-label" for="fach_filter_select">Filter nach Fach</label>
+    <select name="fach_filter" id="fach_filter_select" class="form-select" style="max-width: 320px" onchange="this.form.submit()">
+      <option value="0">Alle Fächer</option>
+      {% for fach in faecher %}
+        <option value="{{ fach }}" {% if fach.fach == selected_fach %}selected{% endif %}>{{ fach }}</option>
+      {% endfor %}
+    </select>
   </div>
 </form>
 
-  <div class="card mb-3 shadow-lg px-5 py-5 user-select-all">
-    
+<div class="card ec-copy-card">
+  <div class="card-body ec-copy user-select-all">
     {% for obj in mkr_objects %}
     <table>
       <tr>
@@ -139,6 +133,5 @@
     <br>
     {% endfor %}
   </div>
-
-
+</div>
 {% endblock content %}

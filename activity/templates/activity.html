@@ -1,135 +1,61 @@
-{% extends 'edutools_base.html' %}
+{% extends 'activity_base.html' %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-<!-- <style>
-  .scroll-hint {
-    font-size: small;
-    display: none;
-  }
-  @media (max-width: 576px) {
-    .scroll-hint {
-      display: block;
-    }
-  }
-</style> -->
-{% if is_admin %}
-<div class="container">
-  <div class="card">
-    <div class="card-body">
-      <ul class="nav justify-content-center nav-underline">
-        <li class="nav-item">
-          <a class="nav-link active" aria-current="page" href="{% url 'appointment' %}">Terminbuchung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'create_appointment' %}">Terminerstellung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_admin' %}">Terminverwaltung</a>
-        </li>
-      </ul>
-    </div>
-  </div>
-</div>
+<div class="ec-head"><div class="ec-head-text"><h1>Terminbuchung und Angebot für den {{ title }}</h1></div></div>
+
+{% if alert_full %}
+  <div class="alert alert-danger">Das Angebot {{ alert_full }} ist ausgebucht.</div>
+{% endif %}
+{% if alert_exists %}
+  <div class="alert alert-success">Diese Buchung existiert bereits.</div>
 {% endif %}
 
-  <div class="container mt-5">
+<form class="card mb-4">
+  <div class="card-body">
+    <h2><label for="block">1. Wählen Sie zunächst einen Block für Ihren Besuch aus:</label></h2>
+    <select class="form-select form-select-lg" id="block" name="block" onchange="this.form.submit()">
+      {% for block in blocks %}
+        <option value="{{ block.id }}" {% if block.id == current_block_id %}selected{% endif %}>{{ block }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</form>
 
-      <div class="text-end d-flex justify-content-end gap-2">
-        {% if user.is_staff %}
-          <a href="{% url 'manage_blocks_and_activities' %}" class="btn btn-primary"><i class="bi bi-arrow-right"></i> Blöcke und Angebote verwalten</a>
-        {% endif %}
-        {% if user.is_authenticated %}
-          <a href="{% url 'activity_lists' %}" class="btn btn-primary"><i class="bi bi-arrow-right"></i> interne Listen</a>
-        {% endif %}
+<form method="post" onsubmit="disableSubmitButton(event)">
+  {% csrf_token %}
+  <div class="card mb-4">
+    <div class="card-body">
+      <h2 class="mb-1">2. Wählen Sie dann eine Angebotskombination für Ihr Kind aus:</h2>
+      <p class="small text-secondary">Ausgegraute Kombinationen sind im gewählten Block bereits ausgebucht.</p>
+      <div class="ec-choices">
+        {% for activity in activities %}
+          <label class="ec-choice" for="activity_{{ forloop.counter }}">
+            <input class="form-check-input" type="radio" id="activity_{{ forloop.counter }}" name="select_activity" value="{{ activity.2 }}" required {% if "ausgebucht" in activity.2 %}disabled{% endif %}>
+            <span><small>Angebot 1</small>{{ activity.0 }}</span>
+            <span><small>Angebot 2</small>{{ activity.1 }}</span>
+          </label>
+        {% endfor %}
       </div>
-
-    <h4>Terminbuchung und Angebot für den {{ title }}</h4>
-    <div class="card">
-      <div class="card-body">
-        {% if alert_full %}
-          <div class="alert alert-danger">Das Angebot {{ alert_full }} ist ausgebucht.</div>
-        {% endif %}
-        {% if alert_exists %}
-          <div class="alert alert-success">Diese Buchung existiert bereits.</div>
-        {% endif %}
-        <h5>Wählen Sie zunächst einen Block für Ihren Besuch aus:</h5>
-        <form>
-          <select class="form-select form-select-lg" style="background-color:  rgb(229, 237, 251); max-width: 600px;" name="block" onchange="this.form.submit()">
-          {% for block in blocks %}
-            <option value="{{ block.id }}"
-              {% if block.id == current_block_id %} selected {% endif %}
-              >{{ block }}
-            </option>
-          {% endfor %}
-          </select>
-        </form>
-        <form method="post" onsubmit="disableSubmitButton(event)">          
-          {% csrf_token %}
-          <h5 class="mt-4">Wählen Sie dann eine Angebotskombination für ihr Kind aus:</h5>
-          <small><i class="text-secondary">Ausgegraute Kombinationen sind im gewählten Block bereits ausgebucht.</i></small>
-          <div class="table-responsive">
-          <table class="table align-middle">
-            <thead>
-              <tr>
-                <th>Auswahl</th>
-                <th class="d-none d-md-table-cell">Angebot 1</th>
-                <th class="d-none d-md-table-cell">Angebot 2</th>
-                <th class="d-block d-md-none">&nbsp;</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for activity in activities %}
-                <tr>
-                  <!-- Radio button column -->
-                  <td class="align-top">
-                    <div class="form-check">
-                      <input 
-                        class="form-check-input" 
-                        type="radio" 
-                        id="activity_{{ forloop.counter }}" 
-                        name="select_activity" 
-                        value="{{ activity.2 }}"
-                        required
-                        {% if "ausgebucht" in activity.2 %} disabled {% endif %}
-                      >
-                    </div>
-                  </td>
-                  <!-- Angebot 1 and 2: horizontal on md+, stacked on xs/sm -->
-                  <td class="d-none d-md-table-cell align-top">
-                    <label class="{% if 'ausgebucht' in activity.2 %} text-secondary {% endif %}" for="activity_{{ forloop.counter }}">
-                      {{ activity.0 }}
-                    </label>
-                  </td>
-                  <td class="d-none d-md-table-cell align-top">
-                    <label class="{% if 'ausgebucht' in activity.2 %} text-secondary {% endif %}" for="activity_{{ forloop.counter }}">
-                      {{ activity.1 }}
-                    </label>
-                  </td>
-                  <!-- Stacked version for small screens -->
-                  <td colspan="2" class="d-block d-md-none ps-0">
-                    <div class="mb-1">
-                      <span class="fw-bold">Angebot 1:</span> <label class="{% if 'ausgebucht' in activity.2 %} text-secondary {% endif %}" for="activity_{{ forloop.counter }}">{{ activity.0 }}</label>
-                    </div>
-                    <div>
-                      <span class="fw-bold">Angebot 2:</span> <label class="{% if 'ausgebucht' in activity.2 %} text-secondary {% endif %}" for="activity_{{ forloop.counter }}">{{ activity.1 }}</label>
-                    </div>
-                  </td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-          
-            <p class="mt-4"><small><i>Während Ihr Kind die zwei von unseren Lehrkräften und Schüler:innen betreuten Angebote nacheinander besucht, können Sie die Informationsveranstaltung der Schulleitung wahrnehmen.</i></small></p>
-            <label for="student_name">Name des Kindes:</label>
-            <input class="form-control" id="student_name" name="student_name" required>
-            <label for="parents_name">Name der/des Erziehungsberechtigten:</label>
-            <input class="form-control" id="parents_name" name="parents_name">
-            <button id="submit_activity_button" type="submit" class="btn btn-lg btn-primary mt-3 col-3" style="min-width: 200px;"><i class="bi bi-caret-right-fill"></i> Buchen</button>
-          </div>
-        </form>
-      </div>
+      <p class="small text-secondary mt-3 mb-0">Während Ihr Kind die zwei von unseren Lehrkräften und Schüler:innen betreuten Angebote nacheinander besucht, können Sie die Informationsveranstaltung der Schulleitung wahrnehmen.</p>
     </div>
   </div>
+
+  <div class="card">
+    <div class="card-body">
+      <h2>3. Ihre Angaben</h2>
+      <div class="mb-3">
+        <label class="form-label" for="student_name">Name des Kindes</label>
+        <input class="form-control" id="student_name" name="student_name" required>
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="parents_name">Name der/des Erziehungsberechtigten</label>
+        <input class="form-control" id="parents_name" name="parents_name">
+      </div>
+      <div class="ec-form-actions"><button id="submit_activity_button" type="submit" class="btn btn-lg btn-primary px-5">Buchen</button></div>
+    </div>
+  </div>
+</form>
 
 <script>
 function disableSubmitButton(event) {
@@ -160,5 +86,4 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 </script>
-
 {% endblock content %}

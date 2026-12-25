@@ -1,0 +1,25 @@
+{# id, title, files, folder; optional: interval (ms), link, ratio (Bild im festen Seitenverhältnis), hide_controls #}
+<section class="card ec-dsb-panel">
+  <h2>{{ title }}</h2>
+  <div id="{{ id }}" class="carousel slide" data-bs-ride="carousel">
+    <div class="carousel-inner">
+      {% for file in files %}
+        <div class="carousel-item {% if forloop.first %}active{% endif %}" data-bs-interval="{{ interval|default:15000 }}">
+          <div {% if ratio %}class="ratio" style="--bs-aspect-ratio: 72%;"{% endif %}>
+            {% if link %}<a href="{{ link }}">{% endif %}<img src="{% url 'dsb_media' key folder file %}" alt="{{ file }}">{% if link %}</a>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    {% if not hide_controls and files|length > 1 %}
+      <button class="carousel-control-prev" type="button" data-bs-target="#{{ id }}" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">Zurück</span>
+      </button>
+      <button class="carousel-control-next" type="button" data-bs-target="#{{ id }}" data-bs-slide="next">
+        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">Weiter</span>
+      </button>
+    {% endif %}
+  </div>
+</section>

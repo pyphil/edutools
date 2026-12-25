@@ -1,0 +1,120 @@
+{% extends 'eduCards/base_educards.html' %}
+{% block title %}{{ cards_page.title }}{% endblock title %}
+{% block body_class %}ec-board-page{% endblock body_class %}
+{% block body_attrs %}style="--ec-board-bg: {{ cards_page.background_css }};"{% endblock body_attrs %}
+
+{% block content %}
+<section class="ec-board-head{% if cards_page.has_light_background %} is-light{% endif %}">
+  <div class="ec-board-title">
+    <span class="ec-board-icon" aria-hidden="true">{{ cards_page.icon|default:"📌" }}</span>
+    <div class="flex-grow-1 min-w-0">
+      <h1>{{ cards_page.title }}</h1>
+      <div class="ec-board-meta">
+        {% if not cards_page.is_active %}<span class="badge text-bg-dark me-1"><i class="bi bi-archive"></i> Archiviert</span>{% endif %}
+        <span id="ec-card-total">{{ total_cards }}</span> Beitr{{ total_cards|pluralize:"ag,äge" }}
+        · zuletzt geändert {{ cards_page.last_modified|date:"d.m.Y, H:i" }} Uhr
+      </div>
+    </div>
+  </div>
+  {% if cards_page.description %}
+    <p class="ec-board-desc">{{ cards_page.description|linebreaksbr }}</p>
+  {% endif %}
+
+  <div class="ec-board-tools ec-hide-present">
+    <label class="ec-search mb-0">
+      <i class="bi bi-search"></i>
+      <input type="search" id="ec-search" class="form-control" placeholder="Beiträge durchsuchen …" aria-label="Beiträge durchsuchen">
+    </label>
+
+    {% if is_member %}
+      {% if categories %}
+        <a href="{% url 'eduCards:create_card' categories.0.id %}" class="btn btn-ec"><i class="bi bi-plus-lg"></i> Beitrag</a>
+      {% endif %}
+      <a href="{% url 'eduCards:create_category' cards_page.id %}" class="btn btn-glass"><i class="bi bi-layout-three-columns"></i> <span class="d-none d-md-inline">Spalte</span></a>
+      <a href="{% url 'eduCards:share_cards_page' cards_page.id %}" class="btn btn-glass"><i class="bi bi-qr-code"></i> <span class="d-none d-md-inline">Teilen</span></a>
+      <a href="{% url 'eduCards:edit_cards_page' cards_page.id %}" class="btn btn-glass" title="Einstellungen"><i class="bi bi-gear"></i> <span class="d-none d-md-inline">Einstellungen</span></a>
+    {% elif can_create_cards and categories %}
+      <a href="{% url 'eduCards:create_card' categories.0.id %}" class="btn btn-ec"><i class="bi bi-plus-lg"></i> Beitrag</a>
+    {% endif %}
+
+    <div class="dropdown">
+      <button class="btn btn-glass" data-bs-toggle="dropdown" aria-expanded="false" title="Weitere Aktionen"><i class="bi bi-three-dots"></i></button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><button type="button" class="dropdown-item" data-ec-present><i class="bi bi-easel"></i> Präsentieren</button></li>
+        <li><button type="button" class="dropdown-item" onclick="window.print()"><i class="bi bi-printer"></i> Drucken / als PDF</button></li>
+        {% if is_member %}
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <form method="post" action="{% url 'eduCards:duplicate_cards_page' cards_page.id %}">
+              {% csrf_token %}
+              <button class="dropdown-item"><i class="bi bi-files"></i> Board duplizieren</button>
+            </form>
+          </li>
+          <li>
+            <form method="post" action="{% url 'eduCards:toggle_archive_cards_page' cards_page.id %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% if cards_page.is_active %}{% url 'eduCards:cards_page_list' %}{% else %}{{ request.path }}{% endif %}">
+              <button class="dropdown-item">
+                {% if cards_page.is_active %}<i class="bi bi-archive"></i> Archivieren{% else %}<i class="bi bi-arrow-counterclockwise"></i> Wiederherstellen{% endif %}
+              </button>
+            </form>
+          </li>
+          {% if cards_page.created_by_id == user.id %}
+            <li><a class="dropdown-item text-danger" href="{% url 'eduCards:delete_cards_page' cards_page.id %}"><i class="bi bi-trash3"></i> Board löschen</a></li>
+          {% endif %}
+        {% endif %}
+      </ul>
+    </div>
+
+    {% if is_member and pending_count %}
+      <a href="#" class="ec-chip is-warning" data-ec-jump=".ec-card.is-pending"><i class="bi bi-hourglass-split"></i> {{ pending_count }} wart{{ pending_count|pluralize:"et,en" }} auf Freigabe</a>
+    {% endif %}
+    {% if not is_member %}
+      {% if access_level == 'edit' %}
+        <span class="ec-chip"><i class="bi bi-pencil"></i> Du kannst Beiträge erstellen{% if cards_page.require_approval %} (mit Freigabe){% endif %}</span>
+      {% elif access_level == 'view' %}
+        <span class="ec-chip"><i class="bi bi-eye"></i> Nur ansehen</span>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+
+<div id="ec-board"
+     class="ec-board layout-{{ cards_page.layout }}{% if cards_page.has_light_background %} is-light{% endif %}"
+     data-state-url="{% url 'eduCards:cards_page_state' cards_page.id %}"
+     data-partial-url="{{ request.path }}?partial=1"
+     data-version="{{ board_version }}"
+     data-can-sort="{% if is_member %}1{% endif %}"
+     data-reorder-cards-url="{% url 'eduCards:reorder_cards' cards_page.id %}"
+     data-reorder-columns-url="{% url 'eduCards:reorder_categories' cards_page.id %}">
+  {% include 'eduCards/_board.html' %}
+</div>
+
+<button type="button" class="btn btn-dark ec-exit-present" data-ec-present><i class="bi bi-fullscreen-exit me-1"></i> Präsentation beenden</button>
+
+<div class="ec-live btn-group" id="ec-live">
+  <button type="button" class="btn btn-dark" data-ec-refresh><i class="bi bi-arrow-repeat me-1"></i> Neue Inhalte – aktualisieren</button>
+</div>
+
+<div class="modal fade" id="ec-lightbox" tabindex="-1" aria-label="Bildansicht" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body">
+        <img src="" alt="">
+        <div class="d-flex justify-content-center gap-2 mt-3">
+          <a href="#" class="btn btn-light btn-sm" data-ec-lightbox-open target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Original öffnen</a>
+          <a href="#" class="btn btn-light btn-sm" data-ec-lightbox-download><i class="bi bi-download"></i> Download</a>
+          <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i> Schließen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+{% load static %}
+<script src="{% static 'eduCards/vendor/sortable/Sortable.min.js' %}"></script>
+<script src="{% static 'eduCards/vendor/pdfjs/pdf.min.js' %}"></script>
+<script src="{% static 'eduCards/board.js' %}" data-pdf-worker="{% static 'eduCards/vendor/pdfjs/pdf.worker.min.js' %}" id="ec-board-js"></script>
+{% endblock extra_js %}

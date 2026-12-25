@@ -1,23 +1,15 @@
 {% extends 'library_base.html' %}
+{% block title %}Import{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-<style>
-  td {
-    vertical-align: middle;
-  }
-</style>
-
-
-<div class="row">
-  <div class="col">
-    <h1>Import</h1>
+<div class="ec-head"><div class="ec-head-text"><h1>Import</h1></div></div>
+<form method="post" class="card">
+  <div class="card-body">
+    {% csrf_token %}
+    <label class="form-label" for="book_import">Import (author|title|category|shelfmark|inventory_number|location)</label>
+    <textarea class="form-control font-monospace mb-3" id="book_import" rows="10" name="books"></textarea>
+    <button type="submit" class="btn btn-primary">Import</button>
   </div>
-</div>
-
-<form method="post">
-  {% csrf_token %}
-  <label for="book_import">Import (author|title|category|shelfmark|inventory_number|location)</label>
-  <textarea class="form-control" id="book_import" rows="10" name="books"></textarea>
-  <button type="submit" class="btn btn-primary">Import</button>
 </form>
-
 {% endblock content %}

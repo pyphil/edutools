@@ -1,83 +1,50 @@
-{% extends 'edutools_base.html' %}
+{% extends 'appointment_admin_base.html' %}
+{% load static %}
+{% block title %}E-Mail{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
-<style>
-  .print-only {
-  display: none !important;
-  }
+<div class="ec-head"><div class="ec-head-text">
+  <h1>E-Mail-Texte</h1>
+  <p>Folgende Platzhalter können verwendet werden: #DATUM# #UHRZEIT# #KIND#</p>
+</div></div>
 
-  @media print {
-    body {
-      background-image: none;
-    }
-    body > * {
-      display: none !important;
-    }
-    .printable,
-    .print-only {
-      display: block !important;
-    }
-    /* Hide all buttons when printing */
-    button,
-    .ms-auto {
-      display: none !important;
-    }   
-  }
-</style>
-
-<div class="container">
-  <div class="card">
+<form method="post" class="ec-form" id="mail-form" data-pending="{{ reminders.pending }}">
+  {% csrf_token %}
+  <div class="card mb-4">
     <div class="card-body">
-      <ul class="nav justify-content-center nav-underline">
-        <li class="nav-item">
-          <a class="nav-link" aria-current="page" href="{% url 'appointment' %}">Terminbuchung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'create_appointment' %}">Terminerstellung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_admin' %}">Terminverwaltung</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link active" href="{% url 'appointment_email' %}">E-Mail</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="{% url 'appointment_settings' %}">Einstellungen</a>
-        </li>
-      </ul>
+      {{ form.as_p }}
+      <button type="submit" class="btn btn-primary">Speichern</button>
     </div>
   </div>
-</div>
+  <div class="card mb-4">
+    <div class="card-body">
+      <h2 class="ec-section-title mt-0">Erinnerung verschicken</h2>
+      <p>
+        Bereits erinnert: <b id="reminder-done">{{ reminders.done }}</b> von <b id="reminder-total">{{ reminders.total }}</b> gebuchten Terminen ab heute.
+        Noch offen: <b id="reminder-pending">{{ reminders.pending }}</b>
+      </p>
+      <button type="submit" class="btn btn-danger" id="reminder-send" name="send_reminder" value="1" {% if not reminders.pending %}disabled{% endif %}><i class="bi bi-send"></i> Erinnerung an alle offenen Termine senden</button>
+      <div class="form-text">Speichert auch die Texte oben. Wer schon eine Erinnerung bekommen hat, wird nicht noch einmal angeschrieben.</div>
 
-<div class="container mt-3">
-  <form method="post">
-    <div class="card">
-      <div class="card-body">
-        {% for message in messages %}
-        <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}">
-           {{ message }}
+      <div id="reminder-progress" class="mt-3" hidden>
+        <div class="progress" role="progressbar" aria-label="Fortschritt des Versands" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-bar" style="width: 0%"></div>
         </div>
-        {% endfor %}
-        <div class="alert alert-info">
-          Folgende Platzhalter können verwendet werden: #DATUM# #UHRZEIT# #KIND#
-        </div>
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn btn-primary">Speichern</button>
       </div>
+      <div id="reminder-status" class="alert mt-3 mb-0" role="status" hidden></div>
     </div>
-    <br>
-    <div class="card">
-      <div class="card-body">
-        <button class="btn btn-danger" name="send_reminder" value="send_reminder" onclick="document.getElementById('loading').style.display='block'">Erinnerungs-E-Mail an alle hinterlegten E-Mail-Adressen senden</button>
-      </div>
-    </div>
-  </form>
-  <div id="loading" style="display:none;" class="alert alert-info mt-3">
-    <div class="spinner-border align-middle me-3" role="status">
-      <span class="visually-hidden">Loading...</span> 
-    </div>
-      Bitte warten, E-Mails werden gesendet...
-    </div>
-</div>
+  </div>
+</form>
 
+<form method="post" action="{% url 'reset_reminders' %}" id="reminder-reset" {% if not reminders.done %}hidden{% endif %}
+      onsubmit="return confirm('Alle Termine wieder als offen markieren? Beim nächsten Versand bekommen dann alle erneut eine Erinnerung.')">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i> Weitere Erinnerungsrunde vorbereiten</button>
+  <div class="form-text">Markiert alle Termine wieder als offen. Es wird dabei noch nichts verschickt.</div>
+</form>
 {% endblock content %}
+
+{% block extra_js %}
+<script src="{% static 'appointment/reminders.js' %}"></script>
+{% endblock extra_js %}

@@ -1,52 +1,46 @@
 {% extends 'edutools_base.html' %}
-{% block content %}
+{% block title %}Benutzerprofile{% endblock title %}
 
-<div class="container mt-5">
-    <div class="card">
-        <div class="card-header">
-            <h3 class="card-title">Benutzerprofile</h3>
-            <a href="{% url 'userprofile_add' %}" class="btn btn-primary float-end">Neues Benutzerprofil</a>
-            <a href="{% url 'import_userprofiles' %}" class="btn btn-secondary float-end me-2">Benutzerprofile
-                importieren</a>
-        </div>
-        <div class="card-body">
-            <div class="alert alert-info">
-                Hier werden Benutzerprofile mit Dienst-E-Mail-Adressen und Kürzel zur Selbstregistrierung hinterlegt.
-                Nach der Selbstregistrierung wird automatisch ein Benutzerprofil mit der Gruppe "teachers" erstellt.
-                Dieses Profil kann dann von einem Administrator bearbeitet werden, um weitere Informationen hinzuzufügen
-                oder zu ändern.
-            </div>
-            <table class="table table-striped">
-                <thead>
-                    <tr>
-                        <th>Krzl</th>
-                        <th>E-Mail</th>
-                        <th>Aktiv</th>
-                        <th>Konto erstellt mit Username</th>
-                        <th>Admin</th>
-                        <th>Gruppen</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for userprofile in userprofiles %}
-                    <tr onclick="window.location.href='{% url 'userprofile_details' userprofile.id %}'"
-                        style="cursor: pointer;">
-                        <td>{{ userprofile.abbr }}</td>
-                        <td>{{ userprofile.email }}</td>
-                        <td>{% if userprofile.user.is_active %} &check; {% endif %}</td>
-                        <td>{{ userprofile.user.username }}</td>
-                        <td>{% if userprofile.user.is_staff %} &check; {% endif %}</td>
-                        <td>
-                            {% for group in userprofile.user.groups.all %}
-                            {{ group.name }}{% if not forloop.last %}, {% endif %}
-                            {% endfor %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+{% block content %}
+<div class="ec-head">
+  <div class="ec-head-text"><h1>Benutzerprofile</h1></div>
+  <div class="ec-actions">
+    <a href="{% url 'import_userprofiles' %}" class="btn btn-secondary"><i class="bi bi-upload"></i> Importieren</a>
+    <a href="{% url 'userprofile_add' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Neues Benutzerprofil</a>
+  </div>
 </div>
 
+<div class="alert alert-info">
+  Hier werden Benutzerprofile mit Dienst-E-Mail-Adressen und Kürzel zur Selbstregistrierung hinterlegt.
+  Nach der Selbstregistrierung wird automatisch ein Benutzerprofil mit der Gruppe "teachers" erstellt.
+  Dieses Profil kann dann von einem Administrator bearbeitet werden, um weitere Informationen hinzuzufügen
+  oder zu ändern.
+</div>
+
+<div class="card ec-table-card">
+  <table class="table ec-stack">
+    <thead>
+      <tr>
+        <th>Krzl</th>
+        <th>E-Mail</th>
+        <th>Aktiv</th>
+        <th>Konto erstellt mit Username</th>
+        <th>Admin</th>
+        <th>Gruppen</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for userprofile in userprofiles %}
+        <tr data-href="{% url 'userprofile_details' userprofile.id %}">
+          <td class="ec-stack-title"><a class="text-decoration-none" href="{% url 'userprofile_details' userprofile.id %}">{{ userprofile.abbr|default:"–" }}</a></td>
+          <td data-label="E-Mail">{{ userprofile.email }}</td>
+          <td data-label="Aktiv">{% if userprofile.user.is_active %}<i class="bi bi-check-lg text-success" title="Ja"></i>{% endif %}</td>
+          <td data-label="Username">{{ userprofile.user.username }}</td>
+          <td data-label="Admin">{% if userprofile.user.is_staff %}<i class="bi bi-check-lg text-success" title="Ja"></i>{% endif %}</td>
+          <td data-label="Gruppen">{% for group in userprofile.user.groups.all %}{{ group.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock content %}

@@ -1,92 +1,92 @@
 {% extends 'buchungstool_base.html' %}
+{% block title %}Support Ticket{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
+<a class="ec-back" href="javascript:history.back()"><i class="bi bi-arrow-left"></i> Zurück</a>
+<div class="ec-head"><div class="ec-head-text"><h1>Support Ticket {% if support_id %}{{ support_id }}{% else %}erstellen{% endif %}</h1></div></div>
 
-<div class="container">
-  <div class="card shadow bg-light">
-    <div class="card-body">
-      <h2 class="mb-3">Support Ticket {% if support_id %}{{ support_id }}{% else %} erstellen {% endif %}</h2>
-
-      <div class="row mb-4">
-        <div class="col">
-          <form method="POST" onsubmit="disableSubmitButton(event)">
-          {% csrf_token %}
-            <div class="row">
-              <div class="col">
-                <label class="mt-3" for="Koffer" class="form-label">Raum/Standort:</label>
-                {{ devicelist.room }}
-              </div>
-              <div class="col">
-                <label class="mt-3" for="Datum" class="form-label">Datum:</label>
-                {{ devicelist.datum }}
-              </div>
-              <div class="col">
-                <label class="mt-3" for="Stunde" class="form-label">Stunde:</label>
-                {{ devicelist.stunde }}
-              </div>
-              <div class="col">
-                <label class="mt-3" for="Gerät" class="form-label">Gerät:</label>
-                {{ devicelist.device }}
-              </div>
-              <div class="col">
-                <label class="mt-3" for="Krzl" class="form-label">Krzl:</label>
-                {% if devicelist.krzl.value %}
-                  {{ devicelist.krzl }}
-                {% else %}
-                  <input type="text" name="krzl" value="{{ user.userprofile.abbr }}" class="form-control" maxlength="10" required id="id_krzl">
-                {% endif %}
-              </div>
-            </div>
-
-            <label class="mt-3" for="Beschreibung" class="form-label">Beschreibung:</label>
-            {{ devicelist.beschreibung }}
-
-            <div class="col">
-              <label class="mt-3" for="Status" class="form-label">Status (Admin):</label>
-              {% if user.is_staff %}
-                {{ devicelist.status }}
-              {% else %}
-                <input type="text" name="status" class="form-control" value="{{ devicelist.instance.status }}" readonly disabled>
-              {% endif %}
-            </div>
-            <div class="col">
-              <label class="mt-3" for="Behoben" class="form-label">Bearbeitet durch (Admin):</label>
-              {% if user.is_staff %}
-                {% if devicelist.behoben.value %}
-                  {{ devicelist.behoben }}
-                {% else %}
-                  <input type="text" name="behoben" class="form-control" value="{{ user.username }}" maxlength="10" required id="id_behoben">
-                {% endif %}
-              {% else %}
-                <input type="text" class="form-control" value="{{ devicelist.instance.behoben }}" readonly disabled>
-              {% endif %}
-            </div>
-
-            {% if user.is_staff %}
-              <div class="col">
-                <label class="mt-3" for="email_to_second" class="form-label">Statusänderung außerdem an folgende E-Mail-Adresse senden:</label>
-                {{ devicelist.email_to_second }}
-              </div>
-            {% endif %}
-
-            <button type="submit" name="save" value="save" class="btn btn-primary mt-5">
-              <i class="bi bi-save"></i> Speichern
-            </button>
-            <input type="hidden" name="devicelist_all" value="{{ devicelist_all }}" />
-            <input type="hidden" name="entry_id" value="{{ entry_id }}" />
-
-            {% if not nodelete %}
-              <button type="submit" name="delete" value="delete" class="btn btn-danger mt-5">
-                <i class="bi bi-trash3"></i> Löschen
-              </button>
-            {% endif %}
-
-            <a href="javascript:history.back()" class="btn btn-secondary mt-5"><i class="bi bi-x-square"></i> Abbrechen</a>
-          </form>
-        </div>
+<form method="POST" onsubmit="disableSubmitButton(event)" class="card">
+  <div class="card-body">
+    {% csrf_token %}
+    {% if devicelist.errors %}
+      <div class="alert alert-danger">Bitte überprüfe deine Eingaben.{{ devicelist.errors }}</div>
+    {% endif %}
+    {% if not user.is_staff and not krzl %}
+      <div class="alert alert-warning">Für dein Konto ist kein Kürzel hinterlegt, deshalb kannst du kein Ticket erstellen. Bitte wende dich an die Administration.</div>
+    {% endif %}
+    <div class="row g-3 mb-3">
+      <div class="col-sm-6">
+        <label for="id_room" class="form-label">Raum/Standort</label>
+        {{ devicelist.room }}
       </div>
+      <div class="col-sm-6">
+        <label for="id_device" class="form-label">Gerät</label>
+        {{ devicelist.device }}
+      </div>
+      <div class="col-sm-4">
+        <label for="id_datum" class="form-label">Datum</label>
+        {{ devicelist.datum }}
+      </div>
+      <div class="col-6 col-sm-4">
+        <label for="id_stunde" class="form-label">Stunde</label>
+        {{ devicelist.stunde }}
+      </div>
+      <div class="col-6 col-sm-4">
+        <label for="id_krzl" class="form-label">Krzl</label>
+        {% if not user.is_staff %}
+          <input type="text" id="id_krzl" class="form-control" value="{{ krzl }}" readonly disabled>
+        {% elif devicelist.krzl.value %}
+          {{ devicelist.krzl }}
+        {% else %}
+          <input type="text" name="krzl" value="{{ user.userprofile.abbr }}" class="form-control" maxlength="10" required id="id_krzl">
+        {% endif %}
+      </div>
+      <div class="col-12">
+        <label for="id_beschreibung" class="form-label">Beschreibung</label>
+        {{ devicelist.beschreibung }}
+      </div>
+      <div class="col-sm-6">
+        <label for="id_status" class="form-label">Status (Admin)</label>
+        {% if user.is_staff %}
+          {{ devicelist.status }}
+        {% else %}
+          <input type="text" name="status" id="id_status" class="form-control" value="{{ devicelist.instance.status }}" readonly disabled>
+        {% endif %}
+      </div>
+      <div class="col-sm-6">
+        <label for="id_behoben" class="form-label">Bearbeitet durch (Admin)</label>
+        {% if user.is_staff %}
+          {% if devicelist.behoben.value %}
+            {{ devicelist.behoben }}
+          {% else %}
+            <input type="text" name="behoben" class="form-control" value="{{ user.username }}" maxlength="10" required id="id_behoben">
+          {% endif %}
+        {% else %}
+          <input type="text" id="id_behoben" class="form-control" value="{{ devicelist.instance.behoben }}" readonly disabled>
+        {% endif %}
+      </div>
+      {% if user.is_staff %}
+        <div class="col-12">
+          <label for="id_email_to_second" class="form-label">Statusänderung außerdem an folgende E-Mail-Adresse senden</label>
+          {{ devicelist.email_to_second }}
+        </div>
+      {% endif %}
+    </div>
+
+    <input type="hidden" name="devicelist_all" value="{{ devicelist_all }}">
+    <input type="hidden" name="entry_id" value="{{ entry_id }}">
+    <div class="ec-actions ec-form-actions">
+      {% if user.is_staff or krzl %}
+        <button type="submit" name="save" value="save" class="btn btn-primary"><i class="bi bi-check-lg"></i> Speichern</button>
+      {% endif %}
+      <a href="javascript:history.back()" class="btn btn-secondary">Abbrechen</a>
+      {% if not nodelete %}
+        <button type="submit" name="delete" value="delete" class="btn btn-outline-danger ms-md-auto"><i class="bi bi-trash3"></i> Löschen</button>
+      {% endif %}
     </div>
   </div>
-</div>
+</form>
 
 <script>
 function disableSubmitButton(event) {
@@ -102,5 +102,4 @@ function disableSubmitButton(event) {
     return true; // allow normal form submission
 }
 </script>
-
 {% endblock content %}

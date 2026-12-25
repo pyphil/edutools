@@ -1,15 +1,25 @@
 {% extends 'base.html' %}
+{% block title %}Schüler:innen-Datensatz{% endblock title %}
+{% block main_class %}ec-main ec-main-sm container{% endblock main_class %}
+
 {% block content %}
-
-<h2>Schüler:innen-Datensatz</h2>
-<form method="post" >
+<a class="ec-back" href="{% url 'students' %}"><i class="bi bi-arrow-left"></i> SII-Codes</a>
+<div class="ec-head"><div class="ec-head-text"><h1>Schüler:innen-Datensatz</h1></div></div>
+<form method="post" class="card">
+  <div class="card-body">
     {% csrf_token %}
-    <br>
-    <table>
-        {{ form.as_table }}
-    </table>
-    <br>
-    <button type="submit" name="" class="btn btn-primary">Speichern</button>
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <div class="ec-actions ec-form-actions">
+      <button type="submit" name="" class="btn btn-primary">Speichern</button>
+      <a href="{% url 'students' %}" class="btn btn-secondary">Abbrechen</a>
+    </div>
+  </div>
 </form>
-
 {% endblock content %}

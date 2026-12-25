@@ -1,0 +1,35 @@
+{% extends 'edutools_shell.html' %}
+{% block title %}eduCards{% endblock title %}
+{% block app_head %}<meta name="csrf-token" content="{{ csrf_token }}">{% endblock app_head %}
+{% block app_url %}{% url 'eduCards:cards_page_list' %}{% endblock app_url %}
+{% block app_icon %}bi-stickies-fill{% endblock app_icon %}
+{% block app_name %}eduCards{% endblock app_name %}
+
+{% block app_actions %}
+  <a class="btn btn-sm btn-light" href="{% url 'eduCards:cards_page_list' %}" title="Alle Boards"><i class="bi bi-collection"></i><span class="d-none d-sm-inline ms-1">Boards</span></a>
+  {% if user_is_teacher %}
+    <a class="btn btn-sm btn-ec" href="{% url 'eduCards:create_cards_page' %}" title="Neues Board"><i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline ms-1">Neues Board</span></a>
+  {% endif %}
+{% endblock app_actions %}
+{% block user_menu %}{% include 'includes/user_menu.html' with app_admin_url='/admin/eduCards/' app_admin_label='eduCards-Verwaltung' %}{% endblock user_menu %}
+
+{# Die Seiten bringen ihre eigenen Container mit, Meldungen erscheinen als Toasts. #}
+{% block main_class %}{% endblock main_class %}
+{% block messages %}{% endblock messages %}
+
+{% block body_end %}
+    <div class="ec-toasts" aria-live="polite" aria-atomic="true">
+      {% for message in messages %}
+        <div class="toast align-items-center text-bg-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% elif message.tags == 'info' %}primary{% else %}success{% endif %}" role="status" data-bs-delay="5000">
+          <div class="d-flex">
+            <div class="toast-body">{{ message }}</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Schließen"></button>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <script>
+      document.querySelectorAll('.ec-toasts .toast').forEach(function (el) { new bootstrap.Toast(el).show(); });
+    </script>
+{% endblock body_end %}

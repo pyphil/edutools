@@ -1,58 +1,18 @@
-<!DOCTYPE html>
-<html lang="de">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>WLAN-Codes</title>
+{% extends 'edutools_shell.html' %}
+{% block title %}WLAN-Codes{% endblock title %}
+{% block app_url %}{% url 'codes' %}{% endblock app_url %}
+{% block app_icon %}bi-router-fill{% endblock app_icon %}
+{% block app_name %}WLAN-Codes{% endblock app_name %}
 
-    {% include 'includes/vendor_assets.html' %}
-    <style>
-      body {
-        background: rgb(142,198,238);
-        background: linear-gradient(90deg, rgba(142,198,238,1) 10%, rgba(94,173,214,1) 50%, rgba(162,221,222,1) 92%);
-      }
-    </style>
-    <meta name="format-detection" content="telephone=no">
-  </head>
-  
-  <body>
-  <nav class="navbar navbar-expand-lg navbar-light bg-light mb-3">
-    <div class="container">
-      {% load static %}
-      <a class="navbar-brand btn btn-outline-secondary" href="/"><i class="bi bi-grid-3x3-gap-fill"> </i></a>
-      <img src="{% static 'images/GNM.png' %}" width="40" class="ms-3"> <a class="navbar-brand ps-3 mb-0 h1" href="/wlan-codes/">WLAN Codes</a>
-
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup"
-        aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-          {% if user.is_authenticated %}
-            <li class="nav-item">
-              <a class="nav-link {% if request.path == '/wlan-codes/' %}active{% endif %}" href="/wlan-codes/"><i class="bi bi-router-fill"></i> Codeausgabe</a>
-            </li>
-          {% endif %}
-          {% if user.is_staff %}
-            <li class="nav-item">
-              <a class="nav-link {% if request.path == '/wlan-codes/students/' %}active{% endif %}" href="/wlan-codes/students/">SII-Codes</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link {% if request.path == '/wlan-codes/codeimport/' %}active{% endif %}" href="/wlan-codes/codeimport/">Codeimport</a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link {% if request.path == '/wlan-codes/codedeletion/' %}active{% endif %}" href="/wlan-codes/codedeletion/">Löschliste</a>
-            </li>
-          {% endif %}
-        </ul>
-      </div>
-      {% include 'includes/user_menu.html' %}
-    </div>
-  </nav>
-
-  <div class="container pb-5">
-    {% block content %}
-    {% endblock content %}
+{% block app_nav %}
+{% if user.is_staff %}
+<nav class="ec-appnav" aria-label="WLAN-Codes">
+  <div class="ec-appnav-inner">
+    <a class="ec-navlink {% if request.path == '/wlan-codes/' %}active{% endif %}" href="{% url 'codes' %}"><i class="bi bi-router"></i> Codeausgabe</a>
+    <a class="ec-navlink {% if 'student' in request.path %}active{% endif %}" href="{% url 'students' %}"><i class="bi bi-mortarboard"></i> SII-Codes</a>
+    <a class="ec-navlink {% if '/codeimport/' in request.path %}active{% endif %}" href="/wlan-codes/codeimport/"><i class="bi bi-box-arrow-in-down"></i> Codeimport</a>
+    <a class="ec-navlink {% if '/codedeletion/' in request.path %}active{% endif %}" href="{% url 'codedeletion' %}"><i class="bi bi-trash3"></i> Löschliste</a>
   </div>
-  </body>
-</html>
+</nav>
+{% endif %}
+{% endblock app_nav %}

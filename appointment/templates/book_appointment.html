@@ -1,50 +1,54 @@
-{% extends 'edutools_base.html' %}
+{% extends 'appointment_base.html' %}
+{% block title %}{% if edit %}Termin ändern{% else %}Termin buchen{% endif %}{% endblock title %}
+{% block app_nav %}{% if edit %}{% include 'includes/appointment_nav.html' %}{% endif %}{% endblock app_nav %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
 {% block content %}
+{% if not edit %}<a class="ec-back" href="{% url 'appointment' %}"><i class="bi bi-arrow-left"></i> Terminübersicht</a>{% endif %}
+<div class="ec-head"><div class="ec-head-text"><h1>{% if edit %}Termin ändern{% else %}Termin buchen{% endif %}</h1></div></div>
 
-
-  <div class="container mt-5 pb-5">
-    <div class="card">
-      <div class="card-header">
-        <h3>Termin buchen</h3>
-        <h5><b>Datum:</b> {{ form.instance.date }}</h5>
-        <h5><b>Zeit:</b> {{ form.instance.time }} Uhr</h5>
+<div class="card">
+  <div class="card-body">
+    <dl class="ec-facts">
+      <dt>Datum</dt><dd><b>{{ form.instance.date }}</b></dd>
+      <dt>Zeit</dt><dd><b>{{ form.instance.time }} Uhr</b></dd>
+    </dl>
+    <form method="post" onsubmit="disableSubmitButton(event)" class="ec-form">
+      {% csrf_token %}
+      {% if form.errors and not alert %}
+        <div class="alert alert-danger">Bitte prüfen Sie Ihre Eingaben.</div>
+      {% endif %}
+      {% if alert == "limited" %}
+        <div class="alert alert-danger">
+          Es wurden zu viele Buchungsversuche gesendet. Bitte versuchen Sie es in einigen Minuten erneut.
+        </div>
+      {% endif %}
+      {% if alert == "booked" %}
+        <div class="alert alert-danger">
+          <b>
+            Der Termin wurde in der Zwischenzeit leider schon gebucht oder ist nicht mehr verfügbar. Bitte kehren Sie zur Buchungsseite zurück und wählen Sie einen neuen Termin.<br><br>
+            <a href="{% url 'appointment' %}">Zurück zur Buchungsseite</a>
+          </b>
+        </div>
+      {% endif %}
+      {{ form.as_p }}
+      {% if privacy_notice and not edit %}
+        <p class="small text-secondary">{{ privacy_notice|linebreaksbr }}</p>
+      {% endif %}
+      <div class="ec-actions ec-form-actions">
+        {% if edit %}
+          <button class="btn btn-primary" name="change">Änderung speichern</button>
+          <a href="javascript:history.back()" class="btn btn-secondary">Zurück</a>
+        {% else %}
+          <button class="btn btn-primary btn-lg" name="book">Termin verbindlich buchen</button>
+        {% endif %}
       </div>
-      <div class="card-body">
-        <form method="post" onsubmit="disableSubmitButton(event)">
-          {% csrf_token %}
-          {% if form.errors and not alert %}
-            <div class="alert alert-danger">
-              Bitte prüfen Sie Ihre Eingaben.
-            </div>
-          {% endif %}
-          {% if alert == "limited" %}
-            <div class="alert alert-danger">
-              Es wurden zu viele Buchungsversuche gesendet. Bitte versuchen Sie es in einigen Minuten erneut.
-            </div>
-          {% endif %}
-          {% if alert == "booked" %}
-            <div class="alert alert-danger">
-              <b>
-                Der Termin wurde in der Zwischenzeit leider schon gebucht oder ist nicht mehr verfügbar. Bitte kehren Sie zur Buchungsseite zurück und wählen Sie einen neuen Termin.<br><br>
-                <a href="{% url 'appointment' %}">Zurück zur Buchungsseite</a>
-              </b>
-            </div>
-          {% endif %}
-          {{ form.as_p }}
-          {% if privacy_notice and not edit %}
-            <p class="mt-2"><small>{{ privacy_notice|linebreaksbr }}</small></p>
-          {% endif %}
-          {% if edit %}
-            <button class="btn btn-primary" name="change">Änderung speichern</button>
-            <a href="javascript:history.back()" class="btn btn-secondary">Zurück</a>
-            <p class="mt-2"><small>Hinweis: Es wird automatisch eine Bestätigungs-E-Mail mit den geänderten Termindetails versendet.</small></p>
-          {% else %}
-            <button class="btn btn-primary" name="book">Termin verbindlich buchen</button>
-          {% endif %}
-        </form>
-      </div>
-    </div>
+      {% if edit %}
+        <p class="small text-secondary mt-3 mb-0">Hinweis: Es wird automatisch eine Bestätigungs-E-Mail mit den geänderten Termindetails versendet.</p>
+      {% endif %}
+    </form>
   </div>
+</div>
 
 <style>
   /* honeypot field against bots */
@@ -65,5 +69,4 @@ function disableSubmitButton(event) {
     return true; // allow normal form submission
 }
 </script>
-
 {% endblock content %}

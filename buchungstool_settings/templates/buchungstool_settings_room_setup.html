@@ -1,89 +1,48 @@
-{% extends 'buchungstool_base.html' %}
-{% block content %}
+{% extends 'buchungstool_settings_base.html' %}
 
-<h3>Einrichtung der Räume/Standorte</h3>
-<div class="alert alert-light" role="alert">
+{% block settings_content %}
+<div class="ec-head"><div class="ec-head-text"><h1>Einrichtung der Räume/Standorte</h1></div></div>
+<div class="alert alert-info" role="alert">
   Innerhalb der Kategorien kannst du die Reihenfolge der Räume/Standorte mit den Auf- und Ab-Buttons festlegen.
 </div>
-<form method="post">
-  {% csrf_token %}
-  <table class="table">
-    <thead>
-      <th>Raum</th>
-      <th>Kurzname</th>
-      <th>Beschreibung</th>
-      <th>iPad-Anzahl</th>
-      <th>Kategorie</th>
-      <th></th>
-      <th></th>
-    </thead>
+<div class="card ec-table-card">
+  <form method="post">
+    {% csrf_token %}
     {{ formset.management_form }}
-    {% for form in formset %}
-    <tr>
-      {% for field in form %}
-        {% if forloop.counter < 6 %}
-          <td>{{ field }}</td>
-        {% else %}
-          {{ field }}
-        {% endif %}
-      {% endfor %}
-      <td>
-        <span style="white-space: nowrap;">
-          {% if not form.is_first_of_category.value %}
-            <button class="btn btn-secondary btn-sm" name="up" value="{{ form.position.value }}"><i class="bi bi-arrow-up"></i></button>
-          {% endif %}
-          {% if not form.is_last_of_category.value %}
-            <button class="btn btn-secondary btn-sm" name="down" value="{{ form.position.value }}"><i class="bi bi-arrow-down"></i></button>
-          {% endif %}
-        </span>
-      </td>
-      <td>
-        <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal_{{ form.id.value }}"><i class="bi bi-trash3-fill"></i></button>
-      
-        <!-- Modal -->
-        <div class="modal fade" id="deleteModal_{{ form.id.value }}" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
-          <div class="modal-dialog">
-            <div class="modal-content">
-              <div class="modal-header">
-                <h1 class="modal-title fs-5" id="deleteModalLabel">Raum/Standort löschen</h1>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-              </div>
-              <div class="modal-body">
-                <p>Bist du sicher, dass du den Raum/Standort </p>
-                <p><strong>"{{ form.room.value }} - {{ form.description.value }}"</strong></p>
-                <p>löschen möchtest? Die Support Tickets zum Raum werden ebenfalls gelöscht. 
-                  Die Buchungen und Nutzerlisteneinträge bleiben hingengen erhalten und können über das Django-Admin Backend eingesehen werden.</p>
-              </div>
-              <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
-                <button name="delete" value="{{ form.id.value }}" class="btn btn-danger">Löschen</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      
-      </td>
-    </tr>
-    {% endfor %}
-    <tr>
-      <td><button class="btn btn-primary btn-sm" name="add" value="add" id="new">+  Hinzufügen</button></td>
-      <td></td>
-      <td></td>
-      <td></td>
-      <td></td>
-      <td></td>
-      <td></td>
-    </tr>
-    </tbody>
-  </table>
-  <button type="submit" name="save" value="save" class="btn btn-primary mt-5">Speichern</button>
-</form>
+    <table class="table ec-stack is-form">
+      <thead>
+        <tr><th>Raum</th><th>Kurzname</th><th>Beschreibung</th><th>iPad-Anzahl</th><th>Kategorie</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for form in formset %}
+          <tr>
+            <td data-label="Raum">{{ form.room }}{{ form.room.errors }}</td>
+            <td data-label="Kurzname">{{ form.short_name }}{{ form.short_name.errors }}</td>
+            <td data-label="Beschreibung">{{ form.description }}{{ form.description.errors }}</td>
+            <td data-label="iPad-Anzahl">{{ form.device_count }}{{ form.device_count.errors }}</td>
+            <td data-label="Kategorie">{{ form.category }}{{ form.category.errors }}</td>
+            <td class="ec-stack-actions text-end">
+              {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+              <span class="ec-row-actions">
+                {% if not form.is_first_of_category.value %}<button class="btn btn-secondary btn-sm" name="up" value="{{ form.position.value }}" aria-label="Nach oben"><i class="bi bi-arrow-up"></i></button>{% endif %}
+                {% if not form.is_last_of_category.value %}<button class="btn btn-secondary btn-sm" name="down" value="{{ form.position.value }}" aria-label="Nach unten"><i class="bi bi-arrow-down"></i></button>{% endif %}
+                {% include 'includes/settings_delete_button.html' with name=form.room.value title='Raum/Standort löschen' question='Bist du sicher, dass du den Raum/Standort' hint='Die Support Tickets zum Raum werden ebenfalls gelöscht. Die Buchungen und Nutzerlisteneinträge bleiben hingegen erhalten und können über das Django-Admin Backend eingesehen werden.' %}
+              </span>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="ec-actions mt-3">
+      <button type="submit" name="save" value="save" class="btn btn-primary">Speichern</button>
+      <button class="btn btn-secondary" name="add" value="add" id="new"><i class="bi bi-plus-lg"></i> Hinzufügen</button>
+    </div>
+  </form>
+</div>
 
 {% if new == 1 %}
   <script>
-    var element = document.getElementById("new");
-    element.scrollIntoView();
+    document.getElementById("new").scrollIntoView({block: "end"});
   </script>
 {% endif %}
-
-{% endblock content %}
+{% endblock settings_content %}

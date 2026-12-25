@@ -1,0 +1,8 @@
+<div class="ec-poll-final">
+  <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
+  <div>
+    <small>Der Termin steht fest</small>
+    <strong>{{ poll.final_option.date|date:"l, d. F Y" }}, {{ poll.final_option.time_label }}</strong>
+  </div>
+  <a class="btn btn-secondary" href="{% url 'terminfinder:poll_ics' poll.token %}"><i class="bi bi-calendar-plus"></i> In Kalender übernehmen</a>
+</div>

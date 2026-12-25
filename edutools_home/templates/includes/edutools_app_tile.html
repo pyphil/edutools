@@ -1,0 +1,10 @@
+{% load static %}
+<a href="{{ url }}" class="ec-tile ec-launch" style="--app-from: {{ from }}; --app-to: {{ to }};">
+  <div class="ec-tile-cover">
+    <span class="ec-tile-icon"><img src="{% static icon %}" alt=""></span>
+  </div>
+  <div class="ec-tile-body">
+    <div class="ec-tile-title">{{ title }}</div>
+    <p class="ec-tile-desc">{{ text }}</p>
+  </div>
+</a>

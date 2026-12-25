@@ -1,42 +1,5 @@
-<!DOCTYPE html>
-<html lang="de">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>WLAN-Codes</title>
-
-    {% include 'includes/vendor_assets.html' %}
-    <style>
-      body {
-        background: rgb(142,198,238);
-        background: linear-gradient(90deg, rgba(142,198,238,1) 10%, rgba(94,173,214,1) 50%, rgba(162,221,222,1) 92%);
-      }
-    </style>
-    <meta name="format-detection" content="telephone=no">
-  </head>
-  
-  <body>
-  <nav class="navbar navbar-expand-lg navbar-light bg-light mb-3">
-    <div class="container">
-      {% load static %}
-      <a class="navbar-brand btn btn-outline-secondary" href="/"><i class="bi bi-grid-3x3-gap-fill"> </i></a>
-      <img src="{% static 'images/GNM.png' %}" width="40" class="ms-3"> <a class="navbar-brand ps-3 mb-0 h1" href="/wlan-codes/">QR-Codes</a>
-
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavAltMarkup"
-        aria-controls="navbarNavAltMarkup" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="navbarNavAltMarkup">
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0"> 
-        </ul>
-      </div>
-      {% include 'includes/user_menu.html' %}
-    </div>
-  </nav>
-
-  <div class="container pb-5">
-    {% block content %}
-    {% endblock content %}
-  </div>
-  </body>
-</html>
+{% extends 'edutools_shell.html' %}
+{% block title %}QR-Codes{% endblock title %}
+{% block app_url %}{% url 'generate_qr_code' %}{% endblock app_url %}
+{% block app_icon %}bi-qr-code{% endblock app_icon %}
+{% block app_name %}QR-Codes{% endblock app_name %}
