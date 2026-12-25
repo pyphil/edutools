@@ -1,6 +1,9 @@
 {# id, title, files, folder; optional: interval (ms), link, ratio (Bild im festen Seitenverhältnis), hide_controls #}
 <section class="card ec-dsb-panel">
   <h2>{{ title }}</h2>
+  {% if demo %}
+  {% include 'includes/dsb_demo.html' %}
+  {% else %}
   <div id="{{ id }}" class="carousel slide" data-bs-ride="carousel">
     <div class="carousel-inner">
       {% for file in files %}
@@ -22,4 +25,5 @@
       </button>
     {% endif %}
   </div>
+  {% endif %}
 </section>

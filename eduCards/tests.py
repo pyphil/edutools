@@ -11,16 +11,15 @@ from .models import CardsPage, Category, Card, CardAttachment, CardComment, Card
 from .sanitize import sanitize_html
 from .views import youtube_id
 
-TEMP_MEDIA = tempfile.mkdtemp(prefix='educards-test-media-')
 
-
-def tearDownModule():
-    shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
-
-
-@override_settings(MEDIA_ROOT=TEMP_MEDIA)
 class EduCardsTestCase(TestCase):
     def setUp(self):
+        # own folder for each test: parallel test processes would delete each other's files
+        self.media_root = tempfile.mkdtemp(prefix='educards-test-media-')
+        self.addCleanup(shutil.rmtree, self.media_root, ignore_errors=True)
+        media_settings = override_settings(MEDIA_ROOT=self.media_root)
+        media_settings.enable()
+        self.addCleanup(media_settings.disable)
         self.student = User.objects.create_user(username='student', password='password')
         self.teacher = User.objects.create_user(username='teacher', password='password', is_staff=True)
         self.other_teacher = User.objects.create_user(username='other_teacher', password='password', is_staff=True)
@@ -700,6 +699,16 @@ class StaticAssetTests(EduCardsTestCase):
         self.assertTrue(any('bootstrap.bundle.min.js' in p for p in paths), paths)
         missing = sorted(p for p in paths if not finders.find(p))
         self.assertEqual(missing, [])
+
+    def test_pdf_preview_disables_eval(self):
+        """The bundled pdf.js is only safe against CVE-2024-4367 with isEvalSupported: false."""
+        from django.contrib.staticfiles import finders
+
+        with open(finders.find('eduCards/board.js'), encoding='utf-8') as script:
+            calls = [line for line in script if 'getDocument(' in line]
+        self.assertTrue(calls)
+        for call in calls:
+            self.assertIn('isEvalSupported: false', call)
 
 
 class HomeTileTests(EduCardsTestCase):

@@ -20,7 +20,9 @@
 - **Library Manager:** A simple school library management system including a function to borrow books from the library.
 - **QR Code Generator** with management of the generated codes
 - **Appointment:** Enables parents to book an appointment, e.g. for the school's registration procedure, while school staff can manage the appointments and print lists in the backend.
+- **Terminfinder:** Finds a date for meetings. Teachers suggest lessons, times or whole days, colleagues vote with their account and parents or guests by link or QR code without an account. Includes invitations and reminders by e-mail and a calendar file for the final date. Polls are deleted automatically 30 days after the last suggested date.
 - **Activity:** Enables parents to book different kind of activities, e.g. to organize the Open Day.
+- **AG-Wahl (club election):** Students choose their first, second and third wish for the school's clubs with a personal code, without an account. Staff import the class lists, print the codes as slips with QR codes, let *eduTools* assign the students by wish and maximum group size, adjust the result by hand and print the lists by club or class. Admins (staff status) and members of the group `clubs_admin` manage the election.
 - **Digital notice board** also displaying the school's substitute teacher schedule
 
 *eduTools* includes self-registration for teachers based on their school email addresses. All applications share one design and work on computers, tablets and phones.
@@ -41,7 +43,9 @@
 - **Library Manager:** Eine einfache Schulbibliotheksverwaltung inklusive Ausleihfunktion.
 - **QR-Code Generator** mit Verwaltung der generierten Codes
 - **Termin:** Ermöglicht es den Eltern, einen Termin zu buchen, z. B. für das Anmeldeverfahren der Schule, während das Schulpersonal die Termine verwalten und Listen im Backend drucken kann.
+- **Terminfinder:** Findet einen gemeinsamen Termin. Lehrkräfte schlagen Unterrichtsstunden, Uhrzeiten oder ganze Tage vor, das Kollegium stimmt mit eigenem Konto ab, Eltern und Gäste per Link oder QR-Code ohne Konto. Mit Einladungen und Erinnerungen per E-Mail und Kalenderdatei für den finalen Termin. Umfragen werden 30 Tage nach dem letzten vorgeschlagenen Termin automatisch gelöscht.
 - **Aktivität:** Ermöglicht es den Eltern, verschiedene Arten von Aktivitäten zu buchen, z.B. für den Tag der offenen Tür.
+- **AG-Wahl:** Schüler:innen geben mit einem persönlichen Wahlcode ohne eigenes Konto ihren Erst-, Zweit- und Drittwunsch für die Arbeitsgemeinschaften ab. Das Kollegium importiert die Klassenlisten, druckt die Codes als Zettel mit QR-Code, lässt nach Wünschen und maximaler Gruppengröße automatisch zuordnen, passt das Ergebnis von Hand an und druckt Listen nach AG oder Klasse. Verwalten können die Wahl Admins (Mitarbeiter-Status) und Mitglieder der Gruppe `clubs_admin`.
 - **Digitales Schwarzes Brett** mit Vertretungsplanansicht
 
 *eduTools* enthält eine Selbstregistrierung für Lehrkräfte basierend auf deren Dienst-E-Mail-Adressen. Alle Anwendungen haben ein einheitliches Design und funktionieren auf Computer, Tablet und Smartphone.
@@ -128,10 +132,35 @@ python manage.py migrate
 python manage.py createsuperuser
 ```
 
+### Create sample data (optional)
+```
+python manage.py seed_demo
+```
+Fills all applications with sample data and creates test accounts, e.g. `admin` with the password `demo1234`. The other
+accounts are listed at the top of [seed_demo.py](edutools_home/management/commands/seed_demo.py). The command only runs
+with `DEBUG=True`. Running it again does not create duplicates. `--flush` first **deletes all content** of the
+applications, including eduCards boards with their files, polls and the AG-Wahl. User accounts are kept.
+
 ### Run local development server
 ```
 python manage.py runserver
 ```
+
+## User groups
+
+`python manage.py migrate` creates the user groups that eduTools uses. Groups that already exist keep their members and
+permissions, missing ones are added, also when updating an older installation. Admins assign the groups in the user menu
+under *Benutzerprofile* or in the Django admin. Do not rename the groups, the applications look them up by name.
+
+| Group | Members |
+| --- | --- |
+| `teachers` | Teachers, added automatically by the self-registration |
+| `activity_admin` | Manage the activities |
+| `appointment_admin` | Manage the appointments and see the booking data (staff status is not enough, superusers always have access) |
+| `clubs_admin` | Manage the AG-Wahl (club election) |
+| `library_admin` | Manage the library |
+
+Except for `appointment_admin`, users with staff status have these rights without being in the group.
 
 ## Using .env for settings
 The project its sensitive settings from a local .env file using django-environ. 
@@ -172,6 +201,18 @@ updating an older installation, `python manage.py migrate` shows the addresses u
 Name and logo of the institution, the links to the legal notice and privacy policy, the login hint and the text
 of the registration mail (placeholder `#LINK#`) are edited by admins in the user menu under *eduTools Settings*;
 a default mail text is created with the database. Errors while sending mails are logged to the web server error log (or to `LOG_FILE`, if set).
+
+The Terminfinder deletes expired polls by itself, once a day when somebody opens the start page or the Terminfinder.
+No cron job is needed. If polls have to be deleted on time even when nobody uses eduTools (e.g. during the holidays),
+run `python manage.py delete_expired_polls` daily.
+
+eduCards limits how fast guests can post cards, files, comments and likes. One limit applies per person, a much
+higher one per IP address and board, so that whole classes behind the school's IP address can work on a board at the
+same time. The numbers are in `eduCards/limits.py` and can be changed with `EDUCARDS_RATELIMITS` in `settings.py`. Without a
+shared cache, each server process counts on its own, so the actual limits can be somewhat higher.
+
+To send mails through Microsoft 365, use OAuth instead of SMTP, see
+[Sending mails with Microsoft 365 (OAuth)](#sending-mails-with-microsoft-365-oauth).
 
 Make sure that:
 
@@ -269,6 +310,64 @@ python manage.py collectstatic
 ```
 
 Afterwards, restart the application using your hosting environment's restart mechanism.
+
+### Sending mails with Microsoft 365 (OAuth)
+
+Microsoft is phasing out SMTP with user name and password (basic authentication) in Exchange Online. With
+`EMAIL_TRANSPORT=graph`, eduTools sends its mails through the Microsoft Graph API with OAuth 2.0 instead. This only
+needs outgoing HTTPS, no SMTP port and no additional Python packages. All other mail servers work with
+`EMAIL_TRANSPORT=smtp` (default) as before.
+
+**1. Create the sender mailbox.** Create a shared mailbox in the Exchange admin center, e.g. `edutools@example.com`.
+Sent mails are stored in its *Sent Items* folder, including registration links and Wi-Fi codes, so limit who has access to it.
+
+**2. Register the app.** In the [Microsoft Entra admin center](https://entra.microsoft.com), go to *App registrations*
+and create a new registration (single tenant, no redirect URI). Note the *Directory (tenant) ID* and the
+*Application (client) ID*. Under *Certificates & secrets*, create a client secret and copy its *Value* (not the
+*Secret ID*). It is only shown once.
+
+> **Important:** Do not add the application permission `Mail.Send` in Entra. It would allow the app to send mails from
+> **every** mailbox of your organization. Step 3 grants the permission for the sender mailbox only.
+
+**3. Allow the app to send from this mailbox.** Run the following commands in
+[Exchange Online PowerShell](https://learn.microsoft.com/powershell/exchange/connect-to-exchange-online-powershell).
+The *Object ID* is the one shown for the app under *Enterprise applications*, not the one under *App registrations*.
+
+```powershell
+Connect-ExchangeOnline
+New-ServicePrincipal -AppId "<client ID>" -ObjectId "<object ID>" -DisplayName "eduTools"
+New-ManagementScope -Name "eduTools mailbox" -RecipientRestrictionFilter "EmailAddresses -eq 'edutools@example.com'"
+New-ManagementRoleAssignment -App "<client ID>" -Role "Application Mail.Send" -CustomResourceScope "eduTools mailbox"
+```
+
+Check the result: `InScope` must be `True` for the sender mailbox and `False` for any other mailbox.
+
+```powershell
+Test-ServicePrincipalAuthorization -Identity "<client ID>" -Resource "edutools@example.com"
+```
+
+**4. Adjust the `.env` file** and restart the application. The `EMAIL_HOST...` settings are not used.
+
+```env
+EMAIL_TRANSPORT=graph
+MS_GRAPH_TENANT_ID=your-tenant-id
+MS_GRAPH_CLIENT_ID=your-client-id
+MS_GRAPH_CLIENT_SECRET=your-client-secret
+DEFAULT_FROM_EMAIL=edutools@example.com
+```
+
+**5. Send a test mail.** It is sent from `DEFAULT_FROM_EMAIL`; errors are shown directly:
+
+```bash
+python manage.py sendtestemail your-address@example.com
+```
+
+- `ErrorAccessDenied`: the permission from step 3 is missing or not active yet. Changes can take up to 2 hours.
+- `AADSTS7000215`: the client secret is wrong, e.g. the *Secret ID* was copied instead of the *Value*.
+- `AADSTS7000222`: the client secret has expired.
+
+> **Note:** Client secrets expire after 24 months at the latest. Create a new one in time and replace
+> `MS_GRAPH_CLIENT_SECRET`, otherwise eduTools can no longer send mails.
 
 ---
 
@@ -448,8 +547,25 @@ python manage.py collectstatic
 touch tmp/restart.txt
 ```
 
+Back up the database while the application is running:
+
+```bash
+python -c "import sqlite3; sqlite3.connect('db.sqlite3').execute(\"VACUUM INTO 'backup.sqlite3'\")"
+```
+
+`backup.sqlite3` must not exist yet. Simply copying `db.sqlite3` is only safe while nothing is being written, e.g. when the
+application is stopped.
+
 Check for deployment issues:
 
 ```bash
 python manage.py check --deploy
+```
+
+Remove eduCards files that no card uses any more. eduCards deletes the files together with their card, so this is only
+needed once for files that were left behind by older versions. Without `--delete`, the files are only listed:
+
+```bash
+python manage.py educards_cleanup_files
+python manage.py educards_cleanup_files --delete
 ```

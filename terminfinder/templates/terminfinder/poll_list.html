@@ -1,0 +1,68 @@
+{% extends 'terminfinder/base.html' %}
+{% block title %}Meine Umfragen{% endblock title %}
+
+{% block content %}
+<div class="ec-head">
+  <div class="ec-head-text">
+    <h1>Terminfinder</h1>
+    <p>Gemeinsam einen Termin finden</p>
+  </div>
+  {% if user_is_teacher %}
+    <div class="ec-actions"><a class="btn btn-primary" href="{% url 'terminfinder:create_poll' %}"><i class="bi bi-plus-lg"></i> Neue Umfrage</a></div>
+  {% endif %}
+</div>
+
+{% if user_is_teacher %}
+  <h2 class="ec-section-title">Von mir erstellt</h2>
+  {% if own_polls %}
+    <div class="card ec-table-card">
+      <table class="table ec-stack">
+        <thead><tr><th>Titel</th><th>Status</th><th>Antworten</th><th>Termin / Frist</th></tr></thead>
+        <tbody>
+          {% for poll in own_polls %}
+            {% url 'terminfinder:poll_detail' poll.pk as url %}
+            <tr data-href="{{ url }}">
+              <td class="ec-stack-title"><a class="fw-semibold text-decoration-none" href="{{ url }}">{{ poll.title }}</a></td>
+              <td data-label="Status">{% include 'terminfinder/includes/status.html' %}</td>
+              <td data-label="Antworten">{{ poll.answer_count }}</td>
+              <td data-label="Termin / Frist">{% if poll.final_option %}<b>{{ poll.final_option }}</b>{% elif poll.deadline %}Abstimmen bis {{ poll.deadline|date:"d.m.Y" }}{% else %}ohne Frist{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="ec-empty">
+      <span class="ec-empty-icon"><i class="bi bi-calendar2-check"></i></span>
+      Du hast noch keine Umfrage angelegt. <a href="{% url 'terminfinder:create_poll' %}">Neue Umfrage anlegen</a>
+    </div>
+  {% endif %}
+{% endif %}
+
+{% if participations or not user_is_teacher %}
+  <h2 class="ec-section-title">Umfragen, an denen ich teilnehme</h2>
+  {% if participations %}
+    <div class="card ec-table-card">
+      <table class="table ec-stack">
+        <thead><tr><th>Titel</th><th>Von</th><th>Status</th><th>Meine Antwort</th><th>Termin / Frist</th></tr></thead>
+        <tbody>
+          {% for item in participations %}
+            {% with poll=item.poll %}
+            {% url 'terminfinder:poll_vote' poll.token as url %}
+            <tr data-href="{{ url }}">
+              <td class="ec-stack-title"><a class="fw-semibold text-decoration-none" href="{{ url }}">{{ poll.title }}</a></td>
+              <td data-label="Von">{{ item.creator }}</td>
+              <td data-label="Status">{% include 'terminfinder/includes/status.html' %}</td>
+              <td data-label="Meine Antwort">{% if item.answered %}<i class="bi bi-check-circle text-success"></i> abgestimmt{% elif poll.is_open %}<b class="text-warning">fehlt noch</b>{% else %}keine{% endif %}</td>
+              <td data-label="Termin / Frist">{% if poll.final_option %}<b>{{ poll.final_option }}</b>{% elif poll.deadline %}Abstimmen bis {{ poll.deadline|date:"d.m.Y" }}{% else %}ohne Frist{% endif %}</td>
+            </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="ec-empty">Hier erscheinen Umfragen, zu denen du eingeladen wurdest oder bei denen du abgestimmt hast.</div>
+  {% endif %}
+{% endif %}
+{% endblock content %}

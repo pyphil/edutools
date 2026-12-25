@@ -24,7 +24,11 @@
       },
       body: payload ? JSON.stringify(payload) : null
     }).then(function (response) {
-      if (!response.ok) { throw new Error('HTTP ' + response.status); }
+      if (!response.ok) {
+        var error = new Error('HTTP ' + response.status);
+        error.status = response.status;
+        throw error;
+      }
       return response.json();
     });
   }
@@ -124,7 +128,8 @@
       preview.dataset.rendered = '1';
       var canvas = preview.querySelector('canvas');
       if (!preview.dataset.pdfUrl || !canvas) { return; }
-      pdfjsLib.getDocument(preview.dataset.pdfUrl).promise.then(function (pdf) {
+      // isEvalSupported: false prevents script execution by crafted PDFs (CVE-2024-4367)
+      pdfjsLib.getDocument({ url: preview.dataset.pdfUrl, isEvalSupported: false }).promise.then(function (pdf) {
         return pdf.getPage(1);
       }).then(function (page) {
         var width = preview.clientWidth || 280;
@@ -183,8 +188,10 @@
         like.querySelector('span').textContent = data.count;
         like.classList.add('pop');
         setTimeout(function () { like.classList.remove('pop'); }, 160);
-      }).catch(function () {
-        toast('Das hat nicht geklappt. Bitte versuche es erneut.', 'danger');
+      }).catch(function (error) {
+        toast(error.status === 429
+          ? 'Gerade werden sehr viele Likes vergeben. Bitte warte eine Minute.'
+          : 'Das hat nicht geklappt. Bitte versuche es erneut.', 'danger');
       }).then(function () { like.disabled = false; });
       return;
     }

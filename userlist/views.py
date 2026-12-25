@@ -1,4 +1,5 @@
 from datetime import datetime
+from django.http import Http404
 from django.utils import timezone
 from django.shortcuts import render, redirect
 from buchungstool.models import Booking, Room
@@ -51,132 +52,49 @@ def entry(request):
             "buchungstoolNoAccess.html",
         )
 
-    if request.POST.get('students'):
-        ipad = request.POST.get("iPad")
-        pencil = request.POST.get("pencil")
-        students = request.POST.get("students")
-
-        selection_query = Userlist.objects.get(id=request.POST.get("selection"))
-
-        save_users_query = Booking.objects.filter(
-            room=selection_query.short_name,
-            datum=selection_query.datum,
-            stunde=selection_query.stunde,
-        ).first()
-
-        if ipad == "01":
-            save_users_query.iPad_01 = students
-            save_users_query.pen_01 = pencil
-        if ipad == "02":
-            save_users_query.iPad_02 = students
-            save_users_query.pen_02 = pencil
-        if ipad == "03":
-            save_users_query.iPad_03 = students
-            save_users_query.pen_03 = pencil
-        if ipad == "04":
-            save_users_query.iPad_04 = students
-            save_users_query.pen_04 = pencil
-        if ipad == "05":
-            save_users_query.iPad_05 = students
-            save_users_query.pen_05 = pencil
-        if ipad == "06":
-            save_users_query.iPad_06 = students
-            save_users_query.pen_06 = pencil
-        if ipad == "07":
-            save_users_query.iPad_07 = students
-            save_users_query.pen_07 = pencil
-        if ipad == "08":
-            save_users_query.iPad_08 = students
-            save_users_query.pen_08 = pencil
-        if ipad == "09":
-            save_users_query.iPad_09 = students
-            save_users_query.pen_09 = pencil
-        if ipad == "10":
-            save_users_query.iPad_10 = students
-            save_users_query.pen_10 = pencil
-        if ipad == "11":
-            save_users_query.iPad_11 = students
-            save_users_query.pen_11 = pencil
-        if ipad == "12":
-            save_users_query.iPad_12 = students
-            save_users_query.pen_12 = pencil
-        if ipad == "13":
-            save_users_query.iPad_13 = students
-            save_users_query.pen_13 = pencil
-        if ipad == "14":
-            save_users_query.iPad_14 = students
-            save_users_query.pen_14 = pencil
-        if ipad == "15":
-            save_users_query.iPad_15 = students
-            save_users_query.pen_15 = pencil
-        if ipad == "16":
-            save_users_query.iPad_16 = students
-            save_users_query.pen_16 = pencil
-        if ipad == "17":
-            save_users_query.iPad_17 = students
-            save_users_query.pen_17 = pencil
-        if ipad == "18":
-            save_users_query.iPad_18 = students
-            save_users_query.pen_18 = pencil
-        if ipad == "19":
-            save_users_query.iPad_19 = students
-            save_users_query.pen_19 = pencil
-        if ipad == "20":
-            save_users_query.iPad_20 = students
-            save_users_query.pen_20 = pencil
-        if ipad == "21":
-            save_users_query.iPad_21 = students
-            save_users_query.pen_21 = pencil
-        if ipad == "22":
-            save_users_query.iPad_22 = students
-            save_users_query.pen_22 = pencil
-        if ipad == "23":
-            save_users_query.iPad_23 = students
-            save_users_query.pen_23 = pencil
-        if ipad == "24":
-            save_users_query.iPad_24 = students
-            save_users_query.pen_24 = pencil
-        if ipad == "25":
-            save_users_query.iPad_25 = students
-            save_users_query.pen_25 = pencil
-        if ipad == "26":
-            save_users_query.iPad_26 = students
-            save_users_query.pen_26 = pencil
-        if ipad == "27":
-            save_users_query.iPad_27 = students
-            save_users_query.pen_27 = pencil
-        if ipad == "28":
-            save_users_query.iPad_28 = students
-            save_users_query.pen_28 = pencil
-        if ipad == "29":
-            save_users_query.iPad_29 = students
-            save_users_query.pen_29 = pencil
-        if ipad == "30":
-            save_users_query.iPad_30 = students
-            save_users_query.pen_30 = pencil
-        if ipad == "":
-            error = True
-        else:
-            save_users_query.save()
-            return redirect('userlistSuccess')
-
     selection_query = Userlist.objects.get(id=request.POST.get("selection"))
-    selection_data = {
-        "short_name": selection_query.short_name,
-        "stunde": selection_query.stunde,
-        "lerngruppe": selection_query.lerngruppe,
-        "krzl": selection_query.krzl,
-    }
     obj = Room.objects.get(short_name=selection_query.short_name)
 
     numbers = [""]
     for i in range(1, int(obj.device_count) + 1):
         numbers.append(("%02d" % i))
 
-    try:
-        error = error
-    except Exception:
-        error = False
+    error = False
+
+    if request.POST.get("students"):
+        ipad = request.POST.get("iPad")
+        pencil = request.POST.get("pencil")
+        # update() does not validate, so limit the name to the length of the field
+        students = request.POST.get("students")[:120]
+
+        if pencil not in numbers:
+            pencil = ""
+
+        # the number becomes part of a field name: only accept the ones offered in the form
+        if not ipad or ipad not in numbers:
+            error = True
+        else:
+            booking_id = Booking.objects.filter(
+                room=selection_query.short_name,
+                datum=selection_query.datum,
+                stunde=selection_query.stunde,
+            ).values_list("pk", flat=True).first()
+
+            # Only write the two fields of this iPad. Saving the whole booking would
+            # overwrite entries that others have made in the meantime.
+            updated = Booking.objects.filter(pk=booking_id).update(
+                **{f"iPad_{ipad}": students, f"pen_{ipad}": pencil}
+            )
+            if not updated:
+                raise Http404("Die Buchung existiert nicht mehr.")
+            return redirect("userlistSuccess")
+
+    selection_data = {
+        "short_name": selection_query.short_name,
+        "stunde": selection_query.stunde,
+        "lerngruppe": selection_query.lerngruppe,
+        "krzl": selection_query.krzl,
+    }
 
     return render(
         request, "userlistEntry.html", {

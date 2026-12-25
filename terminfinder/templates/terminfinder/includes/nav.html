@@ -1,0 +1,11 @@
+<nav class="ec-appnav" aria-label="Terminfinder">
+  <div class="ec-appnav-inner">
+    <a class="ec-navlink {% if request.resolver_match.url_name == 'poll_list' %}active{% endif %}" href="{% url 'terminfinder:poll_list' %}"><i class="bi bi-calendar2-check"></i> Meine Umfragen</a>
+    {% if user_is_teacher %}
+      <a class="ec-navlink {% if request.resolver_match.url_name == 'create_poll' %}active{% endif %}" href="{% url 'terminfinder:create_poll' %}"><i class="bi bi-calendar-plus"></i> Neue Umfrage</a>
+    {% endif %}
+    {% if user.is_staff %}
+      <a class="ec-navlink {% if request.resolver_match.url_name == 'poll_overview' %}active{% endif %}" href="{% url 'terminfinder:poll_overview' %}"><i class="bi bi-list-ul"></i> Alle Umfragen</a>
+    {% endif %}
+  </div>
+</nav>
