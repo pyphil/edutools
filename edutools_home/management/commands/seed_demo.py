@@ -4,9 +4,9 @@ Erzeugt Beispieldaten für die lokale Entwicklung.
     python manage.py seed_demo            # Beispieldaten anlegen (idempotent)
     python manage.py seed_demo --flush    # vorher alle Inhaltsdaten der Apps löschen
 
-Angelegte Test-Logins (nur für die lokale Entwicklung!):
+Angelegte Test-Logins (nur für die lokale Entwicklung!), am Ende auch auf der Konsole aufgelistet:
     admin  / demo1234   (Superuser)
-    mueller, schmidt, weber / demo1234   (Gruppe "teachers")
+    mueller, schmidt, weber / demo1234   (normale Lehrkräfte mit Kürzel, Gruppe "teachers")
     bibliothek / demo1234   (Gruppe "library_admin")
     termine    / demo1234   (Gruppe "appointment_admin")
     angebote   / demo1234   (Gruppe "activity_admin")
@@ -15,10 +15,14 @@ Angelegte Test-Logins (nur für die lokale Entwicklung!):
 import random
 import uuid
 from datetime import datetime, time, timedelta
-from io import StringIO
+from functools import partial
+from io import BytesIO, StringIO
+from itertools import islice
 
+import qrcode
 from django.conf import settings
 from django.contrib.auth.models import Group, User
+from django.core.files.base import ContentFile
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -33,6 +37,7 @@ from clubs.models import Club, ClubChoice, ClubSetting
 from clubs.models import Student as ClubStudent
 from devicelist.models import Device, DevicelistEntry, Status
 from dsb.models import DsbName, Key
+from eduCards.management.commands.educards_demo import create_board
 from eduCards.models import CardsPage
 from edutools_home.groups import DEFAULT_GROUPS
 from edutools_home.models import EdutoolsSetting
@@ -40,6 +45,7 @@ from library_manager.models import (
     InventoryItem, LibraryBorrowedItem, LibraryCategoryShelfmark, LibraryLocation, LibraryStatus,
 )
 from mkr.models import Fach, Kompetenzkarte
+from qrcode_generator.models import QRCodeModel
 from terminfinder.models import Participant, Poll, TimeOption, Vote
 from upload.models import UploadKey, UploadLaufband
 from userlist.models import Userlist
@@ -58,6 +64,134 @@ TEACHERS = [
     ('schmidt', 'Thomas', 'Schmidt', 'SMT'),
     ('weber', 'Julia', 'Weber', 'WEB'),
 ]
+# weitere Konten: Benutzername, Vorname, Nachname, Gruppen
+OTHER_ACCOUNTS = [
+    ('bibliothek', 'Bea', 'Bücher', ['library_admin', 'teachers']),
+    ('termine', 'Tim', 'Termin', ['appointment_admin']),
+    ('angebote', 'Anja', 'Angebot', ['activity_admin']),
+    ('agwahl', 'Alex', 'Arbeitsgemeinschaft', ['clubs_admin']),
+]
+
+CODES_PER_TYPE = 300  # vorrätige WLAN-Codes je Laufzeit
+
+QR_CODES = ['https://www.schule.example/', 'https://www.schule.example/elternbrief',
+            'https://de.wikipedia.org/wiki/QR-Code']
+
+# Bücher je Bereich: Jugendbuch, Sachbuch, Klassiker, Comic
+YOUTH, NONFICTION, CLASSIC, COMIC = range(4)
+LIBRARY_BOOKS = [
+    ('Michael Ende', 'Momo', YOUTH),
+    ('Michael Ende', 'Die unendliche Geschichte', YOUTH),
+    ('Cornelia Funke', 'Tintenherz', YOUTH),
+    ('Cornelia Funke', 'Herr der Diebe', YOUTH),
+    ('Cornelia Funke', 'Drachenreiter', YOUTH),
+    ('Kirsten Boie', 'Ritter Trenk', YOUTH),
+    ('Wolfgang Herrndorf', 'Tschick', YOUTH),
+    ('Andreas Steinhöfel', 'Rico, Oskar und die Tieferschatten', YOUTH),
+    ('Erich Kästner', 'Emil und die Detektive', YOUTH),
+    ('Erich Kästner', 'Das fliegende Klassenzimmer', YOUTH),
+    ('Otfried Preußler', 'Krabat', YOUTH),
+    ('Mirjam Pressler', 'Bitterschokolade', YOUTH),
+    ('Astrid Lindgren', 'Ronja Räubertochter', YOUTH),
+    ('Astrid Lindgren', 'Die Brüder Löwenherz', YOUTH),
+    ('Morton Rhue', 'Die Welle', YOUTH),
+    ('Louis Sachar', 'Löcher', YOUTH),
+    ('Suzanne Collins', 'Die Tribute von Panem', YOUTH),
+    ('John Green', 'Das Schicksal ist ein mieser Verräter', YOUTH),
+    ('J. K. Rowling', 'Harry Potter und der Stein der Weisen', YOUTH),
+    ('John Boyne', 'Der Junge im gestreiften Pyjama', YOUTH),
+    ('Raquel J. Palacio', 'Wunder', YOUTH),
+    ('Ursula Poznanski', 'Erebos', YOUTH),
+    ('Markus Zusak', 'Die Bücherdiebin', YOUTH),
+    ('Judith Kerr', 'Als Hitler das rosa Kaninchen stahl', YOUTH),
+    ('Gudrun Pausewang', 'Die Wolke', YOUTH),
+    ('Jostein Gaarder', 'Sofies Welt', YOUTH),
+    ('Stephen Hawking', 'Eine kurze Geschichte der Zeit', NONFICTION),
+    ('Bill Bryson', 'Eine kurze Geschichte von fast allem', NONFICTION),
+    ('Yuval Noah Harari', 'Eine kurze Geschichte der Menschheit', NONFICTION),
+    ('Ernst H. Gombrich', 'Eine kurze Weltgeschichte für junge Leser', NONFICTION),
+    ('Neil MacGregor', 'Eine Geschichte der Welt in 100 Objekten', NONFICTION),
+    ('Giulia Enders', 'Darm mit Charme', NONFICTION),
+    ('Simon Singh', 'Fermats letzter Satz', NONFICTION),
+    ('Simon Singh', 'Geheime Botschaften', NONFICTION),
+    ('Hans Magnus Enzensberger', 'Der Zahlenteufel', NONFICTION),
+    ('Peter Wohlleben', 'Das geheime Leben der Bäume', NONFICTION),
+    ('Carl Sagan', 'Unser Kosmos', NONFICTION),
+    ('Anne Frank', 'Tagebuch', NONFICTION),
+    ('Hergé', 'Tim und Struppi: Reiseziel Mond', COMIC),
+    ('Hergé', 'Tim und Struppi: Der geheimnisvolle Stern', COMIC),
+    ('René Goscinny', 'Asterix der Gallier', COMIC),
+    ('René Goscinny', 'Asterix und Kleopatra', COMIC),
+    ('René Goscinny', 'Asterix als Legionär', COMIC),
+    ('Art Spiegelman', 'Maus', COMIC),
+    ('Marjane Satrapi', 'Persepolis', COMIC),
+]
+# steht mehrfach im Archiv (frühere Klassensätze)
+ARCHIVE_BOOKS = [
+    ('Johann Wolfgang von Goethe', 'Faust I'),
+    ('Johann Wolfgang von Goethe', 'Die Leiden des jungen Werthers'),
+    ('Friedrich Schiller', 'Die Räuber'),
+    ('Friedrich Schiller', 'Kabale und Liebe'),
+    ('Friedrich Schiller', 'Wilhelm Tell'),
+    ('Friedrich Schiller', 'Maria Stuart'),
+    ('Gotthold Ephraim Lessing', 'Nathan der Weise'),
+    ('Gotthold Ephraim Lessing', 'Emilia Galotti'),
+    ('Heinrich von Kleist', 'Der zerbrochne Krug'),
+    ('Georg Büchner', 'Woyzeck'),
+    ('Theodor Fontane', 'Effi Briest'),
+    ('Theodor Storm', 'Der Schimmelreiter'),
+    ('Gottfried Keller', 'Kleider machen Leute'),
+    ('Annette von Droste-Hülshoff', 'Die Judenbuche'),
+    ('E. T. A. Hoffmann', 'Der Sandmann'),
+    ('Franz Kafka', 'Die Verwandlung'),
+    ('Franz Kafka', 'Der Process'),
+    ('Thomas Mann', 'Buddenbrooks'),
+    ('Hermann Hesse', 'Unterm Rad'),
+    ('Hermann Hesse', 'Der Steppenwolf'),
+    ('Bertolt Brecht', 'Mutter Courage und ihre Kinder'),
+    ('Bertolt Brecht', 'Der kaukasische Kreidekreis'),
+    ('Max Frisch', 'Andorra'),
+    ('Max Frisch', 'Homo faber'),
+    ('Friedrich Dürrenmatt', 'Die Physiker'),
+    ('Friedrich Dürrenmatt', 'Der Besuch der alten Dame'),
+    ('Carl Zuckmayer', 'Der Hauptmann von Köpenick'),
+    ('Erich Maria Remarque', 'Im Westen nichts Neues'),
+    ('Anna Seghers', 'Das siebte Kreuz'),
+    ('William Shakespeare', 'Romeo und Julia'),
+    ('William Shakespeare', 'Hamlet'),
+    ('George Orwell', 'Farm der Tiere'),
+    ('George Orwell', '1984'),
+    ('William Golding', 'Herr der Fliegen'),
+]
+ARCHIVE_COPIES = 3
+
+# Board für admin, Aufbau wie BOARDS in eduCards/management/commands/educards_demo.py
+ADMIN_BOARD = {
+    'title': 'Digitale Schule: Ideen im Kollegium',
+    'icon': '💡', 'background': 'mint', 'layout': CardsPage.LAYOUT_COLUMNS,
+    'description': 'Was läuft gut, wo hakt es, was wünschen wir uns? Sammlung für die nächste Lehrerkonferenz.',
+    'columns': [
+        ('Läuft gut', '#2f9e44', '', [
+            ('iPad-Koffer buchen', '<p>Die Buchung über das <strong>Buchungstool</strong> klappt reibungslos.</p>',
+             {'color': 'green', 'author': 'Anna Müller', 'likes': 6, 'age': 2600}),
+            ('Terminfinder', '<p>Fachkonferenzen sind jetzt in einem Tag abgestimmt.</p>',
+             {'author': 'Thomas Schmidt', 'likes': 4, 'age': 1500}),
+        ]),
+        ('Hier hakt es', '#f59f00', 'Bitte möglichst mit Raum und Gerät', [
+            ('WLAN in Raum 210', '<p>In der letzten Reihe bricht die Verbindung ab.</p>',
+             {'color': 'orange', 'author': 'Julia Weber', 'likes': 3, 'age': 1300,
+              'comments': [('teacher', 'Danke, der Access Point wird in den Ferien getauscht.')]}),
+            ('Stifte sind oft leer', '<p>Können wir eine Ladestation im Lehrerzimmer aufstellen?</p>',
+             {'color': 'yellow', 'author': 'Anna Müller', 'likes': 5, 'age': 700}),
+        ]),
+        ('Ideen & Wünsche', '#1c7ed6', '', [
+            ('Kurzfortbildung eduCards', '<ul><li>Board anlegen</li><li>QR-Code zeigen</li><li>Beiträge freigeben</li></ul>',
+             {'teacher': True, 'pinned': True, 'color': 'blue', 'likes': 8, 'age': 2800}),
+            ('Material teilen', '<p>Ein gemeinsames Board pro Fachschaft wäre hilfreich.</p>',
+             {'author': 'Bea Bücher', 'color': 'purple', 'likes': 2, 'age': 300}),
+        ]),
+    ],
+}
 
 
 def school_days(start, count):
@@ -100,8 +234,24 @@ class Command(BaseCommand):
             self.misc()
             self.clubs()
             self.polls()
-            self.educards()  # zuletzt, weil dabei Dateien im media-Ordner entstehen
-        self.stdout.write(self.style.SUCCESS('Beispieldaten angelegt. Login z.B. admin / ' + PASSWORD))
+            # zuletzt, weil dabei Dateien im media-Ordner entstehen
+            self.qr_codes()
+            self.educards()
+        self.stdout.write(self.style.SUCCESS('Beispieldaten angelegt.'))
+        self.show_accounts()
+
+    def show_accounts(self):
+        self.stdout.write('\nTest-Konten:')
+        row = '  {:<12} {:<18} {:<7} {}'.format
+        self.stdout.write(row('Benutzer', 'Passwort', 'Kürzel', 'Rolle'))
+        roles = [('admin', 'Admin')] + [(t[0], 'normale Lehrkraft') for t in TEACHERS]
+        roles += [(a[0], ', '.join(a[3])) for a in OTHER_ACCOUNTS]
+        for username, role in roles:
+            user = User.objects.select_related('userprofile').get(username=username)
+            profile = getattr(user, 'userprofile', None)
+            # das Konto kann schon vorher mit einem anderen Passwort angelegt worden sein
+            password = PASSWORD if user.check_password(PASSWORD) else '(eigenes Passwort)'
+            self.stdout.write(row(username, password, profile.abbr if profile else '–', role))
 
     def log(self, msg):
         self.stdout.write('  ' + msg)
@@ -115,6 +265,11 @@ class Command(BaseCommand):
                       Config, AllowedEmail, UploadLaufband, UploadKey, DsbName, Key,
                       ClubChoice, ClubStudent, Club, ClubSetting, Poll, CardsPage]:
             model.objects.all().delete()
+        # QR-Codes löschen ihre Bilder nicht selbst
+        images = [code.image for code in QRCodeModel.objects.all() if code.image]
+        QRCodeModel.objects.all().delete()
+        for image in images:
+            transaction.on_commit(partial(image.storage.delete, image.name))
         self.log('Bestehende Inhaltsdaten gelöscht.')
 
     def users(self):
@@ -137,10 +292,8 @@ class Command(BaseCommand):
         for username, first, last, abbr in TEACHERS:
             user = make(username, first, last, group_names=['teachers'])
             UserProfile.objects.get_or_create(user=user, defaults={'abbr': abbr, 'email': user.email})
-        make('bibliothek', 'Bea', 'Bücher', group_names=['library_admin', 'teachers'])
-        make('termine', 'Tim', 'Termin', group_names=['appointment_admin'])
-        make('angebote', 'Anja', 'Angebot', group_names=['activity_admin'])
-        make('agwahl', 'Alex', 'Arbeitsgemeinschaft', group_names=['clubs_admin'])
+        for username, first, last, group_names in OTHER_ACCOUNTS:
+            make(username, first, last, group_names=group_names)
         self.log(f'{User.objects.count()} Benutzer.')
 
     def settings(self):
@@ -259,10 +412,12 @@ class Command(BaseCommand):
                                            defaults={'emails': '@schule.example'})
         if Code.objects.exists():
             return
-        for typ, dur, n in [('h', 1, 20), ('d', 1, 10), ('y', 1, 30)]:
-            for _ in range(n):
-                Code.objects.create(code=f'{random.randint(0, 99999):05d}-{random.randint(0, 99999):05d}',
-                                    type=typ, duration=dur)
+        durations = [('h', 1), ('h', 2), ('d', 1), ('y', 1)]
+        # sample() liefert keine Zahl doppelt
+        numbers = iter(random.sample(range(10 ** 10), CODES_PER_TYPE * len(durations)))
+        Code.objects.bulk_create(
+            Code(code=f'{number // 10 ** 5:05d}-{number % 10 ** 5:05d}', type=typ, duration=dur)
+            for typ, dur in durations for number in islice(numbers, CODES_PER_TYPE))
         for i in range(12):
             first, last = random.choice(FIRSTNAMES), random.choice(SURNAMES)
             Student.objects.create(name=last, firstname=first, group=random.choice(GROUPS)[:3],
@@ -276,31 +431,32 @@ class Command(BaseCommand):
             return
         cats = [LibraryCategoryShelfmark.objects.create(category=c, shelfmark=s) for c, s in
                 [('Jugendbuch', 'JB'), ('Sachbuch', 'SB'), ('Klassiker', 'KL'), ('Comic', 'CO')]]
-        locs = [LibraryLocation.objects.create(name=n) for n in ['Bibliothek', 'Lehrerzimmer', 'Magazin']]
-        stats = {n: LibraryStatus.objects.create(name=n) for n in ['verfügbar', 'beschädigt', 'verloren']}
-        books = [
-            ('Michael Ende', 'Momo', 2), ('Cornelia Funke', 'Tintenherz', 0), ('Kirsten Boie', 'Ritter Trenk', 0),
-            ('Wolfgang Herrndorf', 'Tschick', 0), ('Andreas Steinhöfel', 'Rico, Oskar und die Tieferschatten', 0),
-            ('Johann Wolfgang von Goethe', 'Faust I', 2), ('Friedrich Schiller', 'Die Räuber', 2),
-            ('Theodor Fontane', 'Effi Briest', 2), ('Stephen Hawking', 'Eine kurze Geschichte der Zeit', 1),
-            ('Bill Bryson', 'Eine kurze Geschichte von fast allem', 1), ('Hergé', 'Tim und Struppi: Reiseziel Mond', 3),
-            ('René Goscinny', 'Asterix der Gallier', 3), ('Erich Kästner', 'Emil und die Detektive', 0),
-            ('Otfried Preußler', 'Krabat', 0), ('Mirjam Pressler', 'Bitterschokolade', 0),
-        ]
+        locs = [LibraryLocation.objects.create(name=n) for n in ['Bibliothek', 'Lehrerzimmer', 'Archiv']]
+        stats = {n: LibraryStatus.objects.create(name=n) for n in ['verfügbar', 'beschädigt', 'verschwunden']}
+        library, staff_room, archive = locs
+        # jedes neunte Buch steht im Lehrerzimmer
+        books = [(author, title, cat, staff_room if n % 9 == 0 else library)
+                 for n, (author, title, cat) in enumerate(LIBRARY_BOOKS, start=1)]
+        books += [(author, title, CLASSIC, archive) for author, title in ARCHIVE_BOOKS for _ in range(ARCHIVE_COPIES)]
         items = []
-        for n, (author, title, cat) in enumerate(books, start=1):
+        for n, (author, title, cat, location) in enumerate(books, start=1):
+            status, notes = 'verfügbar', ''
+            if n % 25 == 7:
+                status, notes = 'beschädigt', 'Einband lose'
+            elif n % 40 == 0:
+                status = 'verschwunden'
             items.append(InventoryItem.objects.create(
                 author=author, title=title, category_shelfmark=cats[cat], inventory_number=n,
-                location=locs[0] if n % 5 else locs[2],
-                status=stats['beschädigt'] if n == 7 else stats['verfügbar'],
-                notes='Einband lose' if n == 7 else ''))
-        for i, item in enumerate(random.sample(items, 6)):
+                location=location, status=stats[status], notes=notes))
+        borrowable = [i for i in items if i.location == library and i.status == stats['verfügbar']]
+        for item in random.sample(borrowable, 10):
             borrowed = self.today - timedelta(days=random.randint(5, 40))
             LibraryBorrowedItem.objects.create(
                 first_name=random.choice(FIRSTNAMES), surname=random.choice(SURNAMES),
                 school_class=random.choice(GROUPS), book=item, borrowing_date=borrowed,
                 return_date=borrowed + timedelta(days=21))  # teils überfällig
-        self.log(f'{len(items)} Bücher, 6 Ausleihen.')
+        in_archive = sum(item.location == archive for item in items)
+        self.log(f'{len(items)} Bücher (davon {in_archive} im Archiv), 10 Ausleihen.')
 
     def appointments(self):
         AppointmentSetting.objects.get_or_create(title='Anmeldung Jahrgang 5', defaults={
@@ -376,8 +532,8 @@ class Command(BaseCommand):
     def misc(self):
         UploadKey.objects.get_or_create(key='demo-upload-key')
         Key.objects.get_or_create(key='demo-dsb-key')
-        DsbName.objects.get_or_create(id=1, defaults={'dsb1': 'Vertretungsplan heute',
-                                                      'dsb2': 'Vertretungsplan morgen'})
+        DsbName.objects.get_or_create(id=1, defaults={'dsb1': 'Standort 1',
+                                                      'dsb2': 'Standort 2'})
         UploadLaufband.objects.get_or_create(name='laufband', defaults={
             'text_nz': 'Willkommen an der Demo-Gesamtschule!',
             'text_mz': '+++ Elternsprechtag am Donnerstag +++'})
@@ -476,6 +632,19 @@ class Command(BaseCommand):
         poll.participants.update(final_sent_at=now)
         self.log(f'{Poll.objects.count()} Terminumfragen.')
 
+    def qr_codes(self):
+        # jede Person sieht nur ihre eigenen QR-Codes
+        for username in ['admin', TEACHERS[0][0]]:
+            user = User.objects.get(username=username)
+            if QRCodeModel.objects.filter(user=user).exists():
+                continue
+            for url in QR_CODES:
+                buffer = BytesIO()
+                qrcode.make(url).save(buffer, format='PNG')
+                code = QRCodeModel(url=url, user=user)
+                code.image.save('qrcode.png', ContentFile(buffer.getvalue()))  # speichert auch den Eintrag
+            self.log(f'{len(QR_CODES)} QR-Codes für {username}.')
+
     def educards(self):
         # Die Boards selbst stehen in eduCards/management/commands/educards_demo.py.
         owner, colleague = [User.objects.get(username=t[0]) for t in TEACHERS[:2]]
@@ -485,3 +654,7 @@ class Command(BaseCommand):
         if created:
             created.get(title='Projektwoche Klimawandel').shared_with.add(colleague)
             self.log(f'{len(created)} eduCards-Boards für {owner.username}.')
+        admin = User.objects.get(username='admin')
+        if not CardsPage.objects.filter(created_by=admin, title=ADMIN_BOARD['title']).exists():
+            create_board(ADMIN_BOARD, admin).shared_with.add(owner, colleague)
+            self.log('1 eduCards-Board für admin.')

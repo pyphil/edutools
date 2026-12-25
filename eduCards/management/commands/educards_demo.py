@@ -171,6 +171,56 @@ def make_worksheet_pdf():
     return buffer.getvalue()
 
 
+def create_board(spec, owner):
+    """Create one board from a definition like those in BOARDS."""
+    now = timezone.now()
+    page = CardsPage.objects.create(
+        title=spec['title'], icon=spec['icon'], description=spec['description'],
+        background=spec['background'], layout=spec['layout'],
+        require_approval=spec.get('require_approval', False), created_by=owner,
+    )
+    CardsPage.objects.filter(pk=page.pk).update(created=now - timedelta(days=3))
+    voter = 0
+    for column_index, (name, color, description, cards) in enumerate(spec['columns']):
+        category = Category.objects.create(
+            cards_page=page, name=name, color=color, description=description or None, order=column_index,
+        )
+        for card_index, (title, content, opts) in enumerate(cards):
+            card = Card.objects.create(
+                category=category, title=title, content=content, order=card_index,
+                additional_info=opts.get('more', ''), link_url=opts.get('link', ''),
+                color=opts.get('color', 'white'), is_pinned=opts.get('pinned', False),
+                is_approved=not opts.get('pending', False),
+                created_by=owner if opts.get('teacher') else None,
+                author_name='' if opts.get('teacher') else opts.get('author', ''),
+                guest_key='' if opts.get('teacher') else secrets.token_hex(16),
+            )
+            age = timedelta(minutes=opts.get('age', 60 * (len(cards) - card_index) + 30 * column_index))
+            Card.objects.filter(pk=card.pk).update(created=now - age, last_modified=now - age)
+
+            if opts.get('image'):
+                CardAttachment.objects.create(card=card, file=ContentFile(make_landscape_png(), name=opts['image']))
+            if opts.get('pdf'):
+                CardAttachment.objects.create(card=card, file=ContentFile(make_worksheet_pdf(), name=opts['pdf']))
+            for _ in range(opts.get('likes', 0)):
+                voter += 1
+                CardReaction.objects.create(card=card, voter_key=f'demo-{page.pk}-{voter}')
+            for comment_index, (author, text) in enumerate(opts.get('comments', [])):
+                comment = CardComment.objects.create(
+                    card=card, text=text,
+                    user=owner if author == 'teacher' else None,
+                    author_name='' if author == 'teacher' else author,
+                )
+                CardComment.objects.filter(pk=comment.pk).update(
+                    created=now - age + timedelta(minutes=20 * (comment_index + 1)))
+
+    CardsPageAccessToken.objects.create(
+        cards_page=page, token=secrets.token_urlsafe(18),
+        access_level=CardsPageAccessToken.ACCESS_EDIT, created_by=owner,
+    )
+    return page
+
+
 class Command(BaseCommand):
     help = 'Legt Beispiel-Boards für eduCards an (z. B. für Vorführungen oder zum Ausprobieren).'
 
@@ -228,7 +278,7 @@ class Command(BaseCommand):
                 self.stdout.write(f'Übersprungen (existiert bereits): {board["title"]}')
                 continue
             with transaction.atomic():
-                created.append(self._create_board(board, owner))
+                created.append(create_board(board, owner))
 
         if colleague is not None and created:
             created[0].shared_with.add(colleague)
@@ -248,54 +298,6 @@ class Command(BaseCommand):
             user.save()
         user.groups.add(group)
         return user, password
-
-    def _create_board(self, spec, owner):
-        now = timezone.now()
-        page = CardsPage.objects.create(
-            title=spec['title'], icon=spec['icon'], description=spec['description'],
-            background=spec['background'], layout=spec['layout'],
-            require_approval=spec.get('require_approval', False), created_by=owner,
-        )
-        CardsPage.objects.filter(pk=page.pk).update(created=now - timedelta(days=3))
-        voter = 0
-        for column_index, (name, color, description, cards) in enumerate(spec['columns']):
-            category = Category.objects.create(
-                cards_page=page, name=name, color=color, description=description or None, order=column_index,
-            )
-            for card_index, (title, content, opts) in enumerate(cards):
-                card = Card.objects.create(
-                    category=category, title=title, content=content, order=card_index,
-                    additional_info=opts.get('more', ''), link_url=opts.get('link', ''),
-                    color=opts.get('color', 'white'), is_pinned=opts.get('pinned', False),
-                    is_approved=not opts.get('pending', False),
-                    created_by=owner if opts.get('teacher') else None,
-                    author_name='' if opts.get('teacher') else opts.get('author', ''),
-                    guest_key='' if opts.get('teacher') else secrets.token_hex(16),
-                )
-                age = timedelta(minutes=opts.get('age', 60 * (len(cards) - card_index) + 30 * column_index))
-                Card.objects.filter(pk=card.pk).update(created=now - age, last_modified=now - age)
-
-                if opts.get('image'):
-                    CardAttachment.objects.create(card=card, file=ContentFile(make_landscape_png(), name=opts['image']))
-                if opts.get('pdf'):
-                    CardAttachment.objects.create(card=card, file=ContentFile(make_worksheet_pdf(), name=opts['pdf']))
-                for _ in range(opts.get('likes', 0)):
-                    voter += 1
-                    CardReaction.objects.create(card=card, voter_key=f'demo-{page.pk}-{voter}')
-                for comment_index, (author, text) in enumerate(opts.get('comments', [])):
-                    comment = CardComment.objects.create(
-                        card=card, text=text,
-                        user=owner if author == 'teacher' else None,
-                        author_name='' if author == 'teacher' else author,
-                    )
-                    CardComment.objects.filter(pk=comment.pk).update(
-                        created=now - age + timedelta(minutes=20 * (comment_index + 1)))
-
-        CardsPageAccessToken.objects.create(
-            cards_page=page, token=secrets.token_urlsafe(18),
-            access_level=CardsPageAccessToken.ACCESS_EDIT, created_by=owner,
-        )
-        return page
 
     def _report(self, created, accounts, owner):
         style = self.style

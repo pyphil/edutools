@@ -136,10 +136,9 @@ python manage.py createsuperuser
 ```
 python manage.py seed_demo
 ```
-Fills all applications with sample data and creates test accounts, e.g. `admin` with the password `demo1234`. The other
-accounts are listed at the top of [seed_demo.py](edutools_home/management/commands/seed_demo.py). The command only runs
-with `DEBUG=True`. Running it again does not create duplicates. `--flush` first **deletes all content** of the
-applications, including eduCards boards with their files, polls and the AG-Wahl. User accounts are kept.
+Fills all applications with sample data and creates test accounts, e.g. `admin` and the teacher `mueller`, both
+with the password `demo1234`. The command lists all accounts at the end. It only runs with `DEBUG=True`. Running it again does not create duplicates. `--flush` first **deletes all content** of the
+applications, including eduCards boards with their files, QR codes, polls and the AG-Wahl. User accounts are kept.
 
 ### Run local development server
 ```
