@@ -8,7 +8,39 @@ from django.core.exceptions import PermissionDenied
 from .models import Key
 from .models import DsbName
 from .forms import KeyForm, DsbNameForm, UploadKeyForm
-from upload.models import UploadLaufband, UploadKey
+from upload.models import Upload, UploadLaufband, UploadKey
+
+# Folders in MEDIA_ROOT that pyVplantrans fills through the upload app
+PLAN_FOLDERS = (
+    'VheuteDSB1', 'VmorgenDSB1', 'infodsb1',
+    'VheuteDSB2', 'VmorgenDSB2', 'infodsb2',
+    'kplan',
+)
+
+
+def list_media_files(subfolder):
+    """
+    Return the sorted file names in MEDIA_ROOT/subfolder.
+
+    The folder is only created by the first upload, so a missing folder
+    means that there is nothing to show yet.
+    """
+    try:
+        return sorted(os.listdir(os.path.join(settings.MEDIA_ROOT, subfolder)))
+    except FileNotFoundError:
+        return []
+
+
+def show_demo():
+    """
+    Return True as long as nothing has ever been uploaded.
+
+    An existing but empty folder is normal operation (e.g. no exams at the
+    moment), so demo content must not come back once an upload has happened.
+    """
+    if any(os.path.isdir(os.path.join(settings.MEDIA_ROOT, folder)) for folder in PLAN_FOLDERS):
+        return False
+    return not Upload.objects.filter(name__in=PLAN_FOLDERS).exists()
 
 
 def dsb2(request, key):
@@ -19,24 +51,14 @@ def dsb2(request, key):
             keycheck = True
 
     if keycheck:
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/VheuteDSB2')
-        files_vheutedsb2 = []
-        for file in osfiles:
-            files_vheutedsb2.append(file.name)
-
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/VmorgenDSB2')
-        files_vmorgendsb2 = []
-        for file in osfiles:
-            files_vmorgendsb2.append(file.name)
-
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/infodsb2')
-        files_infodsb2 = []
-        for file in osfiles:
-            files_infodsb2.append(file.name)
+        files_vheutedsb2 = list_media_files('VheuteDSB2')
+        files_vmorgendsb2 = list_media_files('VmorgenDSB2')
+        files_infodsb2 = list_media_files('infodsb2')
 
         timestamp = datetime.datetime.now().timestamp()
 
         return render(request, 'dsb2.html', {
+            'demo': show_demo(),
             'files_vheutedsb2': files_vheutedsb2,
             'files_vmorgendsb2': files_vmorgendsb2,
             'files_infodsb2': files_infodsb2,
@@ -58,30 +80,15 @@ def dsb1(request, key):
             keycheck = True
 
     if keycheck:
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/VheuteDSB1')
-        files_vheutedsb1 = []
-        for file in osfiles:
-            files_vheutedsb1.append(file.name)
-
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/VmorgenDSB1')
-        files_vmorgendsb1 = []
-        for file in osfiles:
-            files_vmorgendsb1.append(file.name)
-
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/kplan')
-        files_kplan = []
-        for file in osfiles:
-            files_kplan.append(file.name)
-        files_kplan = sorted(files_kplan)
-
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/infodsb1')
-        files_infodsb1 = []
-        for file in osfiles:
-            files_infodsb1.append(file.name)
+        files_vheutedsb1 = list_media_files('VheuteDSB1')
+        files_vmorgendsb1 = list_media_files('VmorgenDSB1')
+        files_kplan = list_media_files('kplan')
+        files_infodsb1 = list_media_files('infodsb1')
 
         timestamp = datetime.datetime.now().timestamp()
 
         return render(request, 'dsb1.html', {
+            'demo': show_demo(),
             'files_vheutedsb1': files_vheutedsb1,
             'files_vmorgendsb1': files_vmorgendsb1,
             'files_infodsb1': files_infodsb1,
@@ -104,26 +111,10 @@ def dsb1_sus(request, key):
             keycheck = True
 
     if keycheck:
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/VheuteDSB1')
-        files_vheutedsb1 = []
-        for file in osfiles:
-            files_vheutedsb1.append(file.name)
-
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/VmorgenDSB1')
-        files_vmorgendsb1 = []
-        for file in osfiles:
-            files_vmorgendsb1.append(file.name)
-
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/kplan')
-        files_kplan = []
-        for file in osfiles:
-            files_kplan.append(file.name)
-        files_kplan = sorted(files_kplan)
-
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/infodsb1')
-        files_infodsb1 = []
-        for file in osfiles:
-            files_infodsb1.append(file.name)
+        files_vheutedsb1 = list_media_files('VheuteDSB1')
+        files_vmorgendsb1 = list_media_files('VmorgenDSB1')
+        files_kplan = list_media_files('kplan')
+        files_infodsb1 = list_media_files('infodsb1')
 
         timestamp = datetime.datetime.now().timestamp()
 
@@ -135,6 +126,7 @@ def dsb1_sus(request, key):
             print(e)
 
         return render(request, 'dsb1_sus.html', {
+            'demo': show_demo(),
             'files_vheutedsb1': files_vheutedsb1,
             'files_vmorgendsb1': files_vmorgendsb1,
             'files_infodsb1': files_infodsb1,
@@ -158,20 +150,9 @@ def dsb2_sus(request, key):
             keycheck = True
 
     if keycheck:
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/VheuteDSB2')
-        files_vheutedsb2 = []
-        for file in osfiles:
-            files_vheutedsb2.append(file.name)
-
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/VmorgenDSB2')
-        files_vmorgendsb2 = []
-        for file in osfiles:
-            files_vmorgendsb2.append(file.name)
-
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/infodsb2')
-        files_infodsb2 = []
-        for file in osfiles:
-            files_infodsb2.append(file.name)
+        files_vheutedsb2 = list_media_files('VheuteDSB2')
+        files_vmorgendsb2 = list_media_files('VmorgenDSB2')
+        files_infodsb2 = list_media_files('infodsb2')
 
         timestamp = datetime.datetime.now().timestamp()
 
@@ -183,6 +164,7 @@ def dsb2_sus(request, key):
             print(e)
 
         return render(request, 'dsb2_sus.html', {
+            'demo': show_demo(),
             'files_vheutedsb2': files_vheutedsb2,
             'files_vmorgendsb2': files_vmorgendsb2,
             'files_infodsb2': files_infodsb2,
@@ -205,12 +187,10 @@ def dsb2_info(request, key):
             keycheck = True
 
     if keycheck:
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/infodsb2')
-        files_infodsb2 = []
-        for file in osfiles:
-            files_infodsb2.append(file.name)
+        files_infodsb2 = list_media_files('infodsb2')
 
         return render(request, 'dsb2_info.html', {
+            'demo': show_demo(),
             'files_infodsb2': files_infodsb2,
             'key': key,
             'dsb2_name': get_dsb_name("dsb2"),
@@ -228,12 +208,10 @@ def dsb1_info(request, key):
             keycheck = True
 
     if keycheck:
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/infodsb1')
-        files_infodsb1 = []
-        for file in osfiles:
-            files_infodsb1.append(file.name)
+        files_infodsb1 = list_media_files('infodsb1')
 
         return render(request, 'dsb1_info.html', {
+            'demo': show_demo(),
             'files_infodsb1': files_infodsb1,
             'key': key,
             'dsb1_name': get_dsb_name("dsb1"),
@@ -252,13 +230,10 @@ def dsb_kplan(request, key):
 
     if keycheck:
         '''Rendert den Klausurplan auf einer separaten Seite'''
-        osfiles = os.scandir(settings.MEDIA_ROOT + '/kplan')
-        files_kplan = []
-        for file in osfiles:
-            files_kplan.append(file.name)
-        files_kplan = sorted(files_kplan)
+        files_kplan = list_media_files('kplan')
 
         return render(request, 'dsb_kplan.html', {
+            'demo': show_demo(),
             'files_kplan': files_kplan,
             'key': key,
             }

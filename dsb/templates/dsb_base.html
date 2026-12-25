@@ -10,6 +10,7 @@
   {% endif %}
 {% endblock app_actions %}
 {% block topbar %}{% if user.is_authenticated %}{{ block.super }}{% endif %}{% endblock topbar %}
+{% block body_class %}ec-app ec-dsb-page{% endblock body_class %}
 {% block main_class %}ec-dsb{% endblock main_class %}
 {% block footer %}{% endblock footer %}
 
