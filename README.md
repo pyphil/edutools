@@ -20,7 +20,9 @@
 - **Library Manager:** A simple school library management system including a function to borrow books from the library.
 - **QR Code Generator** with management of the generated codes
 - **Appointment:** Enables parents to book an appointment, e.g. for the school's registration procedure, while school staff can manage the appointments and print lists in the backend.
+- **Terminfinder:** Finds a date for meetings. Teachers suggest lessons, times or whole days, colleagues vote with their account and parents or guests by link or QR code without an account. Includes invitations and reminders by e-mail and a calendar file for the final date. Polls are deleted automatically 30 days after the last suggested date.
 - **Activity:** Enables parents to book different kind of activities, e.g. to organize the Open Day.
+- **AG-Wahl (club election):** Students choose their first, second and third wish for the school's clubs with a personal code, without an account. Staff import the class lists, print the codes as slips with QR codes, let *eduTools* assign the students by wish and maximum group size, adjust the result by hand and print the lists by club or class. Admins (staff status) and members of the group `clubs_admin` manage the election; create this group in the Django admin.
 - **Digital notice board** also displaying the school's substitute teacher schedule
 
 *eduTools* includes self-registration for teachers based on their school email addresses. All applications share one design and work on computers, tablets and phones.
@@ -41,7 +43,9 @@
 - **Library Manager:** Eine einfache Schulbibliotheksverwaltung inklusive Ausleihfunktion.
 - **QR-Code Generator** mit Verwaltung der generierten Codes
 - **Termin:** Ermöglicht es den Eltern, einen Termin zu buchen, z. B. für das Anmeldeverfahren der Schule, während das Schulpersonal die Termine verwalten und Listen im Backend drucken kann.
+- **Terminfinder:** Findet einen gemeinsamen Termin. Lehrkräfte schlagen Unterrichtsstunden, Uhrzeiten oder ganze Tage vor, das Kollegium stimmt mit eigenem Konto ab, Eltern und Gäste per Link oder QR-Code ohne Konto. Mit Einladungen und Erinnerungen per E-Mail und Kalenderdatei für den finalen Termin. Umfragen werden 30 Tage nach dem letzten vorgeschlagenen Termin automatisch gelöscht.
 - **Aktivität:** Ermöglicht es den Eltern, verschiedene Arten von Aktivitäten zu buchen, z.B. für den Tag der offenen Tür.
+- **AG-Wahl:** Schüler:innen geben mit einem persönlichen Wahlcode ohne eigenes Konto ihren Erst-, Zweit- und Drittwunsch für die Arbeitsgemeinschaften ab. Das Kollegium importiert die Klassenlisten, druckt die Codes als Zettel mit QR-Code, lässt nach Wünschen und maximaler Gruppengröße automatisch zuordnen, passt das Ergebnis von Hand an und druckt Listen nach AG oder Klasse. Verwalten können die Wahl Admins (Mitarbeiter-Status) und Mitglieder der Gruppe `clubs_admin`, die im Django-Admin angelegt wird.
 - **Digitales Schwarzes Brett** mit Vertretungsplanansicht
 
 *eduTools* enthält eine Selbstregistrierung für Lehrkräfte basierend auf deren Dienst-E-Mail-Adressen. Alle Anwendungen haben ein einheitliches Design und funktionieren auf Computer, Tablet und Smartphone.
@@ -172,6 +176,10 @@ updating an older installation, `python manage.py migrate` shows the addresses u
 Name and logo of the institution, the links to the legal notice and privacy policy, the login hint and the text
 of the registration mail (placeholder `#LINK#`) are edited by admins in the user menu under *eduTools Settings*;
 a default mail text is created with the database. Errors while sending mails are logged to the web server error log (or to `LOG_FILE`, if set).
+
+The Terminfinder deletes expired polls by itself, once a day when somebody opens the start page or the Terminfinder.
+No cron job is needed. If polls have to be deleted on time even when nobody uses eduTools (e.g. during the holidays),
+run `python manage.py delete_expired_polls` daily.
 
 To send mails through Microsoft 365, use OAuth instead of SMTP, see
 [Sending mails with Microsoft 365 (OAuth)](#sending-mails-with-microsoft-365-oauth).

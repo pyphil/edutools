@@ -1,0 +1,30 @@
+<div class="card mb-4">
+  <div class="card-body">
+    <h2>Termin übernehmen</h2>
+    <p>Dieser Termin ist von <strong>{{ booking.krzl }}</strong> für <strong>{{ booking.lerngruppe }}</strong> gebucht.</p>
+    {% if takeover_block %}
+      <div class="alert alert-info mb-0">{{ takeover_block }}</div>
+    {% elif not abbr %}
+      <div class="alert alert-warning mb-0">Für dein Konto ist kein Kürzel hinterlegt, deshalb kannst du den Termin nicht übernehmen. Bitte wende dich an die Administration.</div>
+    {% else %}
+      <p class="text-secondary small">
+        Übernimm ihn nur, wenn er offensichtlich nicht benötigt wird oder ihr euch abgesprochen habt.
+        {% if booking.series_id %}Du übernimmst nur diesen einen Termin, die übrige Serie bleibt bei {{ booking.krzl }}.{% endif %}
+      </p>
+      {% if takeover_error %}
+        <div class="alert alert-danger" role="alert">Bitte gib deine Lerngruppe oder Veranstaltung an.</div>
+      {% endif %}
+      <form method="POST">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label for="takeoverLerngruppe" class="form-label">Übernehmen als <strong>{{ abbr }}</strong> für Lerngruppe/Veranstaltung</label>
+          <input type="text" class="form-control" id="takeoverLerngruppe" name="takeover_lerngruppe" maxlength="30" required>
+        </div>
+        <div class="ec-actions ec-form-actions">
+          <button type="submit" name="takeover" value="takeover" class="btn btn-primary"><i class="bi bi-arrow-left-right"></i> Termin übernehmen</button>
+          <a href="{% url 'buchungstoolHome' room %}?date={{ isodate }}" class="btn btn-secondary">Abbrechen</a>
+        </div>
+      </form>
+    {% endif %}
+  </div>
+</div>
