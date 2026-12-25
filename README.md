@@ -522,16 +522,16 @@ python manage.py collectstatic
 touch tmp/restart.txt
 ```
 
+Check for deployment issues:
+
+```bash
+python manage.py check --deploy
+```
+
 Remove eduCards files that no card uses any more. eduCards deletes the files together with their card, so this is only
 needed once for files that were left behind by older versions. Without `--delete`, the files are only listed:
 
 ```bash
 python manage.py educards_cleanup_files
 python manage.py educards_cleanup_files --delete
-```
-
-Check for deployment issues:
-
-```bash
-python manage.py check --deploy
 ```
