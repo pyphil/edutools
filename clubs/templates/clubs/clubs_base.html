@@ -1,8 +1,9 @@
 {% extends 'edutools_shell.html' %}
+{% load static %}
 {# Basis aller AG-Wahl-Seiten. Die internen Seiten erweitern clubs_admin_base.html. #}
 {% block title %}AG-Wahl{% endblock title %}
 {% block app_url %}{% url 'clubs:index' %}{% endblock app_url %}
-{% block app_icon %}bi-ui-checks-grid{% endblock app_icon %}
+{% block app_mark %}<img src="{% static 'images/clubs.png' %}" alt="">{% endblock app_mark %}
 {% block app_name %}AG-Wahl{% endblock app_name %}
 {% block app_actions %}
   {% if is_admin %}

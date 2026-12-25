@@ -1,5 +1,6 @@
 {% extends 'edutools_shell.html' %}
+{% load static %}
 {% block title %}Bibliothek{% endblock title %}
 {% block app_url %}{% url 'inventory' %}{% endblock app_url %}
-{% block app_icon %}bi-book-half{% endblock app_icon %}
+{% block app_mark %}<img src="{% static 'images/library_manager.png' %}" alt="">{% endblock app_mark %}
 {% block app_name %}Bibliothek{% endblock app_name %}
