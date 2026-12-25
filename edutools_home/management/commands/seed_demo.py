@@ -10,13 +10,16 @@ Angelegte Test-Logins (nur für die lokale Entwicklung!):
     bibliothek / demo1234   (Gruppe "library_admin")
     termine    / demo1234   (Gruppe "appointment_admin")
     angebote   / demo1234   (Gruppe "activity_admin")
+    agwahl     / demo1234   (Gruppe "clubs_admin")
 """
 import random
 import uuid
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
+from io import StringIO
 
 from django.conf import settings
 from django.contrib.auth.models import Group, User
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -26,13 +29,18 @@ from activity.models import Activity, ActivityBlock, ActivitySetting, BookedActi
 from appointment.models import Appointment, AppointmentMail, AppointmentSetting
 from buchungstool.models import FAQ, Booking, Category, Room
 from buchungstool_settings.models import Setting
+from clubs.models import Club, ClubChoice, ClubSetting
+from clubs.models import Student as ClubStudent
 from devicelist.models import Device, DevicelistEntry, Status
 from dsb.models import DsbName, Key
+from eduCards.models import CardsPage
+from edutools_home.groups import DEFAULT_GROUPS
 from edutools_home.models import EdutoolsSetting
 from library_manager.models import (
     InventoryItem, LibraryBorrowedItem, LibraryCategoryShelfmark, LibraryLocation, LibraryStatus,
 )
 from mkr.models import Fach, Kompetenzkarte
+from terminfinder.models import Participant, Poll, TimeOption, Vote
 from upload.models import UploadKey, UploadLaufband
 from userlist.models import Userlist
 from WLANCodesWebApp.models import AllowedEmail, Code, Config, Student
@@ -90,6 +98,9 @@ class Command(BaseCommand):
             self.activities()
             self.mkr()
             self.misc()
+            self.clubs()
+            self.polls()
+            self.educards()  # zuletzt, weil dabei Dateien im media-Ordner entstehen
         self.stdout.write(self.style.SUCCESS('Beispieldaten angelegt. Login z.B. admin / ' + PASSWORD))
 
     def log(self, msg):
@@ -101,14 +112,14 @@ class Command(BaseCommand):
                       LibraryStatus, DevicelistEntry, Booking, Userlist, Room, Category, FAQ,
                       BookedActivity, Activity, ActivityBlock, ActivitySetting, Appointment,
                       AppointmentMail, AppointmentSetting, Kompetenzkarte, Fach, Student, Code,
-                      Config, AllowedEmail, UploadLaufband, UploadKey, DsbName, Key]:
+                      Config, AllowedEmail, UploadLaufband, UploadKey, DsbName, Key,
+                      ClubChoice, ClubStudent, Club, ClubSetting, Poll, CardsPage]:
             model.objects.all().delete()
         self.log('Bestehende Inhaltsdaten gelöscht.')
 
     def users(self):
         groups = {n: Group.objects.get_or_create(name=n)[0]
-                  for n in ['teachers', 'library_admin', 'library_assistant',
-                            'appointment_admin', 'activity_admin']}
+                  for n in DEFAULT_GROUPS}
 
         def make(username, first, last, *, superuser=False, group_names=()):
             user, created = User.objects.get_or_create(username=username)
@@ -129,18 +140,23 @@ class Command(BaseCommand):
         make('bibliothek', 'Bea', 'Bücher', group_names=['library_admin', 'teachers'])
         make('termine', 'Tim', 'Termin', group_names=['appointment_admin'])
         make('angebote', 'Anja', 'Angebot', group_names=['activity_admin'])
+        make('agwahl', 'Alex', 'Arbeitsgemeinschaft', group_names=['clubs_admin'])
         self.log(f'{User.objects.count()} Benutzer.')
 
     def settings(self):
-        EdutoolsSetting.objects.get_or_create(name='settings', defaults={
+        # Der Eintrag entsteht schon bei migrate: nur ausfüllen, was noch leer ist
+        setting = EdutoolsSetting.objects.get_or_create(name='settings')[0]
+        for field, value in {
+            'institution': 'Demo-Gesamtschule',
             'login_hint': 'Demo-Login: admin / ' + PASSWORD,
             'legal_notice': 'https://schule.example/impressum',
             'privacy_policy': 'https://schule.example/datenschutz',
-        })
+        }.items():
+            if not getattr(setting, field):
+                setattr(setting, field, value)
+        setting.save()
         Setting.objects.get_or_create(name='settings', defaults={
-            'institution': 'Demo-Gesamtschule',
             'email_to': 'it@schule.example',
-            'noreply_mail': 'noreply@schule.example',
             'dsb_link': 'https://schule.example/dsb',
             'mkr_link': 'https://medienkompetenzrahmen.nrw',
             'info_frontpage': '<p>Willkommen im <strong>Demo-Buchungstool</strong>. '
@@ -234,7 +250,6 @@ class Command(BaseCommand):
 
     def wlan(self):
         for name, setting, text in [
-            ('noreply-mail', 'noreply@schule.example', None),
             ('mail_text', '', 'Hallo #NAME#,\n\ndein WLAN-Code lautet: #CODE#\n\nViele Grüße'),
             ('lnk_controller', 'https://wlan-controller.schule.example', None),
             ('access', 'demo-access-key', None),
@@ -366,3 +381,106 @@ class Command(BaseCommand):
             'text_nz': 'Willkommen an der Demo-Gesamtschule!',
             'text_mz': '+++ Elternsprechtag am Donnerstag +++'})
         self.log('DSB/Upload-Schlüssel.')
+
+    def clubs(self):
+        if Club.objects.exists():
+            return
+        setting = ClubSetting.get()
+        setting.intro_text = 'Wähle drei verschiedene AGs. Du kannst deine Wahl ändern, solange die Wahl geöffnet ist.'
+        setting.voting_open = True
+        setting.save()
+        clubs = [Club.objects.create(name=name, leader=leader, description=text, max_size=size, order=i)
+                 for i, (name, leader, text, size) in enumerate([
+                     ('Schach-AG', 'Thomas Schmidt', 'Für Neulinge und Fortgeschrittene.', 12),
+                     ('Roboter-AG', 'Julia Weber', 'Wir bauen und programmieren kleine Roboter.', 8),
+                     ('Theater-AG', 'Anna Müller', 'Mit Aufführung vor den Sommerferien.', 15),
+                     ('Schulgarten-AG', 'Bea Bücher', 'Säen, pflegen und ernten.', 10),
+                     ('Fußball-AG', 'Tim Termin', 'Bitte Sportsachen mitbringen.', 14),
+                     ('Schulband', 'Anja Angebot', 'Ein eigenes Instrument ist hilfreich, aber nicht nötig.', None),
+                 ])]
+        # beliebte AGs werden öfter gewählt, damit die Zuordnung auch volle AGs berücksichtigen muss
+        popularity = [2, 6, 3, 1, 6, 2]
+        # jeder Name kommt nur einmal vor
+        names = random.sample([(first, last) for first in FIRSTNAMES for last in SURNAMES], 48)
+        voted = 0
+        for i, (first, last) in enumerate(names):
+            student = ClubStudent.objects.create(first_name=first, last_name=last,
+                                                 group=['5a', '5b', '6a', '6b'][i % 4])
+            if i % 6 == 5:
+                continue  # hat noch nicht gewählt
+            wishes = []
+            while len(wishes) < 3:
+                club = random.choices(clubs, weights=popularity)[0]
+                if club not in wishes:
+                    wishes.append(club)
+            ClubChoice.objects.create(student=student, choice1=wishes[0], choice2=wishes[1], choice3=wishes[2])
+            voted += 1
+        open_code = ClubStudent.objects.filter(choice__isnull=True).first().display_token
+        self.log(f'{len(clubs)} AGs, {len(names)} Schüler:innen, {voted} Wahlen. '
+                 f'Wahlcode zum Ausprobieren: {open_code}')
+
+    def polls(self):
+        if Poll.objects.exists():
+            return
+        now = timezone.now()
+        mueller, schmidt, weber = [User.objects.get(username=t[0]) for t in TEACHERS]
+        days = school_days(self.today + timedelta(days=7), 5)
+        lesson, clock, whole_day = TimeOption.KIND_LESSON, TimeOption.KIND_TIME, TimeOption.KIND_DAY
+
+        def make_poll(owner, title, description, options, **kwargs):
+            poll = Poll.objects.create(created_by=owner, title=title, description=description, **kwargs)
+            return poll, [TimeOption.objects.create(poll=poll, **option) for option in options]
+
+        def add_person(poll, options, votes='', *, user=None, name='', email='', comment=''):
+            """`votes` hat je Terminvorschlag ein Zeichen: j(a), v(ielleicht), n(ein). Leer = noch keine Antwort."""
+            person = Participant.objects.create(
+                poll=poll, user=user, name=user.get_full_name() if user else name,
+                email=user.email if user else email, comment=comment,
+                # die Einladungen gelten als verschickt, damit niemand wirklich angeschrieben wird
+                invited=True, invited_at=now - timedelta(days=2),
+                responded_at=now - timedelta(days=1) if votes else None)
+            values = {'j': Vote.YES, 'v': Vote.MAYBE, 'n': Vote.NO}
+            for option, vote in zip(options, votes):
+                Vote.objects.create(participant=person, option=option, value=values[vote])
+            return person
+
+        # läuft noch, eine Antwort fehlt
+        poll, options = make_poll(
+            mueller, 'Fachkonferenz Deutsch', 'Themen: neue Lektüren und Klassenarbeiten in Jahrgang 8.',
+            [{'date': days[0], 'kind': lesson, 'lesson': 7}, {'date': days[1], 'kind': lesson, 'lesson': 8},
+             {'date': days[3], 'kind': clock, 'start': time(14, 30), 'end': time(16, 0)}],
+            deadline=days[0] - timedelta(days=1))
+        add_person(poll, options, 'jvj', user=mueller)
+        add_person(poll, options, 'njj', user=schmidt, comment='Der zweite Termin passt mir am besten.')
+        add_person(poll, options, user=weber)
+
+        # ohne Konto über den Link, mit Eltern
+        poll, options = make_poll(
+            schmidt, 'Planung Sommerfest 6a', 'Wann passt Ihnen das erste Treffen?',
+            [{'date': days[1], 'kind': clock, 'start': time(18, 0)}, {'date': days[2], 'kind': clock, 'start': time(19, 0)},
+             {'date': days[4], 'kind': clock, 'start': time(17, 0)}],
+            access=Poll.ACCESS_OPEN)
+        add_person(poll, options, 'jjn', name='Familie Becker', email='becker@eltern.example')
+        add_person(poll, options, 'njv', name='Familie Wolf', email='wolf@eltern.example', comment='Wir bringen Kuchen mit.')
+        add_person(poll, options, 'vjn', name='Familie Krüger', email='krueger@eltern.example')
+
+        # abgeschlossen, der Termin steht fest
+        poll, options = make_poll(
+            weber, 'Ausflug des Kollegiums', '',
+            [{'date': days[2], 'kind': whole_day}, {'date': days[4], 'kind': whole_day}])
+        for user, votes in [(mueller, 'nj'), (schmidt, 'vj'), (weber, 'jj')]:
+            add_person(poll, options, votes, user=user)
+        poll.final_option = options[1]
+        poll.save(update_fields=['final_option'])
+        poll.participants.update(final_sent_at=now)
+        self.log(f'{Poll.objects.count()} Terminumfragen.')
+
+    def educards(self):
+        # Die Boards selbst stehen in eduCards/management/commands/educards_demo.py.
+        owner, colleague = [User.objects.get(username=t[0]) for t in TEACHERS[:2]]
+        before = set(CardsPage.objects.values_list('pk', flat=True))
+        call_command('educards_demo', owner=owner.username, stdout=StringIO())
+        created = CardsPage.objects.exclude(pk__in=before)
+        if created:
+            created.get(title='Projektwoche Klimawandel').shared_with.add(colleague)
+            self.log(f'{len(created)} eduCards-Boards für {owner.username}.')
