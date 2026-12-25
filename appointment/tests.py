@@ -291,6 +291,165 @@ class AdminFunctionTests(AppointmentTestCase):
         self.assertEqual(list(Appointment.objects.all()), [self.slot])
 
 
+class ThrottledError(Exception):
+    """Looks like the error of the Microsoft Graph backend."""
+    def __init__(self, status=429, retry_after=None):
+        super().__init__('throttled')
+        self.status = status
+        self.retry_after = retry_after
+
+
+class ReminderTests(AppointmentTestCase):
+    def setUp(self):
+        super().setUp()
+        self.make_admin()
+        self.url = reverse('appointment_email')
+
+    def create_bookings(self, count):
+        return [Appointment.objects.create(date=FUTURE, time=time(8 + i // 60, i % 60), student_name=f'Kind {i}',
+                                           email=f'eltern{i}@example.org') for i in range(count)]
+
+    def send(self, after=0):
+        response = self.client.post(self.url, {
+            'mail_text': 'Termin #KIND#', 'mail_text_reminder': 'Erinnerung #KIND#',
+            'send_reminder': '1', 'after': after,
+        }, headers={'accept': 'application/json'})
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def fail_for(self, *addresses, error=None):
+        """Patch sending so that it fails for these addresses."""
+        original = mail.EmailMessage.send
+
+        def send(message, *args, **kwargs):
+            if message.to[0] in addresses:
+                raise error or OSError('mailbox unavailable')
+            return original(message, *args, **kwargs)
+        return mock.patch.object(mail.EmailMessage, 'send', send)
+
+    def recipients(self):
+        return [message.to[0] for message in mail.outbox]
+
+    def test_batches_reach_every_booking_exactly_once(self):
+        bookings = self.create_bookings(25)
+        result, sizes = self.send(), []
+        while True:
+            sizes.append(result['sent'])
+            if not result['remaining']:
+                break
+            result = self.send(result['after'])
+        self.assertEqual(sizes, [10, 10, 5])
+        self.assertEqual(self.recipients(), [b.email for b in bookings])
+        self.assertEqual((result['done'], result['total'], result['pending']), (25, 25, 0))
+
+    def test_second_run_sends_nothing(self):
+        self.create_bookings(3)
+        self.send()
+        result = self.send()
+        self.assertEqual((result['sent'], result['remaining']), (0, 0))
+        self.assertEqual(len(mail.outbox), 3)
+
+    def test_new_run_continues_after_interruption(self):
+        bookings = self.create_bookings(15)
+        self.send()
+        self.send()  # new run without "after"
+        self.assertEqual(self.recipients(), [b.email for b in bookings])
+
+    def test_batch_ends_at_time_limit(self):
+        self.create_bookings(5)
+        with mock.patch('appointment.views.time.monotonic', side_effect=[0, 1, 15, 21]):
+            result = self.send()
+        self.assertEqual((result['sent'], result['remaining']), (2, 3))
+
+    def test_failed_mail_stays_pending_and_is_not_retried_in_the_same_run(self):
+        bookings = self.create_bookings(12)
+        with self.fail_for(bookings[1].email), self.assertLogs('appointment.views', 'ERROR'):
+            result = self.send()
+            self.assertEqual(result['sent'], 9)
+            self.assertEqual(result['failed'], [f'Kind 1 ({FUTURE:%d.%m.%Y}, 08:01 Uhr)'])
+            result = self.send(result['after'])
+        self.assertEqual((result['sent'], result['remaining'], result['pending']), (2, 0, 1))
+        bookings[1].refresh_from_db()
+        self.assertIsNone(bookings[1].reminder_sent_at)
+        self.assertEqual(self.send()['sent'], 1)
+        self.assertEqual(mail.outbox[-1].to, [bookings[1].email])
+
+    def test_throttling_pauses_without_counting_as_failure(self):
+        bookings = self.create_bookings(4)
+        for retry_after, wait in ((120, 120), (None, 30)):
+            with self.fail_for(bookings[2].email, error=ThrottledError(retry_after=retry_after)), \
+                    self.assertLogs('appointment.views', 'WARNING'):
+                result = self.send()
+            self.assertEqual((result['wait'], result['failed'], result['remaining']), (wait, [], 2))
+        self.assertEqual(self.send(result['after'])['sent'], 2)
+        self.assertEqual(self.recipients(), [b.email for b in bookings])
+
+    def test_booking_reserved_by_another_tab_is_skipped(self):
+        first, second = self.create_bookings(2)
+        original = mail.EmailMessage.send
+
+        def send(message, *args, **kwargs):
+            # meanwhile the other tab handles the second booking
+            Appointment.objects.filter(pk=second.pk).update(reminder_sent_at=timezone.now())
+            return original(message, *args, **kwargs)
+        with mock.patch.object(mail.EmailMessage, 'send', send):
+            result = self.send()
+        self.assertEqual((result['sent'], result['failed']), (1, []))
+        self.assertEqual(self.recipients(), [first.email])
+
+    def test_unreachable_mail_server_and_missing_sender_are_reported(self):
+        self.create_bookings(1)
+        with mock.patch('django.core.mail.backends.locmem.EmailBackend.open', side_effect=OSError('down')), \
+                self.assertLogs('appointment.views', 'ERROR'):
+            self.assertIn('nicht erreichbar', self.send()['error'])
+        with self.settings(DEFAULT_FROM_EMAIL=''), self.assertLogs('accounts.mail', 'ERROR'):
+            self.assertIn('Absenderadresse fehlt', self.send()['error'])
+        self.assertFalse(Appointment.objects.filter(reminder_sent_at__isnull=False).exists())
+
+    def test_changed_address_and_new_booking_are_reminded_again(self):
+        self.book()
+        self.send()
+        edit_url = reverse('edit_appointment', args=[self.slot.id])
+        self.client.post(edit_url, booking_data(phone='123'))
+        self.slot.refresh_from_db()
+        self.assertIsNotNone(self.slot.reminder_sent_at)
+        self.client.post(edit_url, booking_data(email='neu@example.org', email_2='neu@example.org'))
+        self.slot.refresh_from_db()
+        self.assertIsNone(self.slot.reminder_sent_at)
+
+        self.send()
+        self.client.post(reverse('delete_appointment', args=[self.slot.id]), {'empty': '1'})
+        self.slot.refresh_from_db()
+        self.assertIsNone(self.slot.reminder_sent_at)
+
+    def test_reset_opens_upcoming_bookings_only(self):
+        booking, = self.create_bookings(1)
+        stamp = timezone.now()
+        past = Appointment.objects.create(date=PAST, time=time(9, 0), student_name='Alt', email='alt@example.org',
+                                          reminder_sent_at=stamp)
+        self.send()
+        self.assertEqual(self.client.get(reverse('reset_reminders')).status_code, 405)
+        self.assertRedirects(self.client.post(reverse('reset_reminders')), self.url)
+        booking.refresh_from_db()
+        past.refresh_from_db()
+        self.assertIsNone(booking.reminder_sent_at)
+        self.assertEqual(past.reminder_sent_at, stamp)
+        self.assertEqual(self.send()['sent'], 1)
+
+    def test_reset_and_sending_need_appointment_admin(self):
+        self.create_bookings(1)
+        self.client.force_login(User.objects.create_user('lehrer', password='pw', is_staff=True))
+        self.assertIn('login', self.client.post(reverse('reset_reminders')).url)
+        self.assertIn('login', self.client.post(self.url, {'send_reminder': '1'}).url)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_page_shows_counts(self):
+        self.create_bookings(12)
+        self.send()
+        response = self.client.get(self.url)
+        self.assertEqual(response.context['reminders'], {'total': 12, 'done': 10, 'pending': 2})
+
+
 class ManagementCommandTests(TestCase):
     def test_delete_past_appointments_command(self):
         today = timezone.localdate()
