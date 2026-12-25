@@ -533,6 +533,15 @@ python manage.py collectstatic
 touch tmp/restart.txt
 ```
 
+Back up the database while the application is running:
+
+```bash
+python -c "import sqlite3; sqlite3.connect('db.sqlite3').execute(\"VACUUM INTO 'backup.sqlite3'\")"
+```
+
+`backup.sqlite3` must not exist yet. Simply copying `db.sqlite3` is only safe while nothing is being written, e.g. when the
+application is stopped.
+
 Check for deployment issues:
 
 ```bash

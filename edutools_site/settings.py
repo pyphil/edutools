@@ -83,6 +83,11 @@ LOGGING = {
             'level': 'INFO',
             'propagate': False,
         },
+        'edutools_home': {
+            'handlers': ['console', 'file'] if LOG_FILE else ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
         'terminfinder': {
             'handlers': ['console', 'file'] if LOG_FILE else ['console'],
             'level': 'INFO',
