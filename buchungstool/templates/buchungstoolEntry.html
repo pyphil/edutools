@@ -113,10 +113,27 @@
       <a href="{% url 'userlistInfo' %}">mehr Informationen</a>
     </div>
   {% else %}
-    <form method="POST" class="card" id="userlist">
+    <form method="POST" action="#userlist" class="card" id="userlist">
       {% csrf_token %}
       <div class="card-body">
         <h2><i class="bi bi-tablet"></i> Digitale Nutzerliste</h2>
+        {% if conflicts %}
+          <div class="alert alert-warning" role="alert">
+            <strong>Nicht alle Änderungen wurden gespeichert.</strong>
+            Diese Einträge wurden geändert, während du die Liste geöffnet hattest:
+            <ul class="mb-2">
+              {% for conflict in conflicts %}
+                <li>
+                  iPad {{ conflict.number }}: Eingetragen ist
+                  {% include 'includes/userlist_value.html' with value=conflict.saved %},
+                  nicht gespeichert wurde
+                  {% include 'includes/userlist_value.html' with value=conflict.rejected %}.
+                </li>
+              {% endfor %}
+            </ul>
+            Unten steht der aktuelle Stand. Du kannst die Einträge dort weiterhin ändern.
+          </div>
+        {% endif %}
         <p class="text-secondary small">
           Die Schüler*innen tragen sich auf dem iPad mit der App "Nutzerliste" ein. Lehrer*innen schalten diese Liste
           vorher frei. Die Schüler*innen wählen den richtigen Koffer/Unterricht aus (nur falls mehrere parallele Freischaltungen offen sind) und tragen
