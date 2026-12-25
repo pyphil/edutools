@@ -3,7 +3,7 @@ from io import StringIO
 from pathlib import Path
 from unittest import mock
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, Permission, User
 from django.contrib.staticfiles import finders
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
@@ -16,6 +16,7 @@ from accounts.models import UserProfile
 from activity.models import ActivitySetting
 from WLANCodesWebApp.models import Config
 
+from .groups import DEFAULT_GROUPS
 from .models import DEFAULT_REGISTRATION_MAIL_TEXT, EdutoolsSetting
 
 
@@ -295,3 +296,39 @@ class SharedDesignTests(TestCase):
 		response = self.client.get('/userlist/select/', follow=True)
 		self.assertContains(response, 'css/edutools.css')
 		self.assertNotContains(response, 'ec-usermenu')
+
+
+class DefaultGroupsTests(TestCase):
+	def migrate(self):
+		call_command("migrate", verbosity=0, skip_checks=True)
+
+	def test_all_groups_exist_after_setup(self):
+		self.assertCountEqual(Group.objects.values_list("name", flat=True), DEFAULT_GROUPS)
+
+	def test_missing_groups_are_added_and_existing_ones_kept(self):
+		Group.objects.exclude(name="teachers").delete()
+		teachers = Group.objects.get(name="teachers")
+		permission = Permission.objects.first()
+		teachers.permissions.add(permission)
+		own_group = Group.objects.create(name="eigene_gruppe")
+		user = User.objects.create_user("lehrkraft")
+		user.groups.add(teachers, own_group)
+
+		self.migrate()
+		self.migrate()
+
+		self.assertCountEqual(
+			Group.objects.values_list("name", flat=True), [*DEFAULT_GROUPS, "eigene_gruppe"]
+		)
+		self.assertEqual(Group.objects.get(name="teachers").pk, teachers.pk)
+		self.assertCountEqual(teachers.permissions.all(), [permission])
+		self.assertCountEqual(user.groups.all(), [teachers, own_group])
+
+	def test_groups_can_be_selected_in_user_profile(self):
+		self.client.force_login(User.objects.create_user("admin", is_staff=True))
+		profile = UserProfile.objects.create(
+			user=User.objects.create_user("lehrkraft"), abbr="LEH", email="leh@schule.example"
+		)
+		response = self.client.get(reverse("userprofile_details", args=[profile.pk]))
+		for name in DEFAULT_GROUPS:
+			self.assertContains(response, f">{name}</option>")

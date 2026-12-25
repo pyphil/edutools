@@ -158,7 +158,7 @@ class StudentFlowTests(TestCase):
 class ManagementTests(TestCase):
     def setUp(self):
         self.admin = get_user_model().objects.create_user('lehrer', password='x')
-        self.admin.groups.add(Group.objects.create(name='clubs_admin'))
+        self.admin.groups.add(Group.objects.get(name='clubs_admin'))
         self.client.force_login(self.admin)
 
     def test_non_admin_has_no_access(self):

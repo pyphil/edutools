@@ -30,7 +30,7 @@ def day(offset):
 class TerminfinderTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.group = Group.objects.create(name='teachers')
+        cls.group = Group.objects.get(name='teachers')
         cls.owner = cls.make_teacher('lehrer', 'Erika', 'Muster')
         cls.colleague = cls.make_teacher('kollege', 'Max', 'Beispiel')
         cls.pupil = User.objects.create_user('schueler')
