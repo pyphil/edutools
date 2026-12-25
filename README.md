@@ -197,6 +197,11 @@ The Terminfinder deletes expired polls by itself, once a day when somebody opens
 No cron job is needed. If polls have to be deleted on time even when nobody uses eduTools (e.g. during the holidays),
 run `python manage.py delete_expired_polls` daily.
 
+eduCards limits how fast guests can post cards, files, comments and likes. One limit applies per person, a much
+higher one per IP address and board, so that whole classes behind the school's IP address can work on a board at the
+same time. The numbers are in `eduCards/limits.py` and can be changed with `EDUCARDS_RATELIMITS` in `settings.py`. Without a
+shared cache, each server process counts on its own, so the actual limits can be somewhat higher.
+
 To send mails through Microsoft 365, use OAuth instead of SMTP, see
 [Sending mails with Microsoft 365 (OAuth)](#sending-mails-with-microsoft-365-oauth).
 
@@ -546,4 +551,12 @@ Check for deployment issues:
 
 ```bash
 python manage.py check --deploy
+```
+
+Remove eduCards files that no card uses any more. eduCards deletes the files together with their card, so this is only
+needed once for files that were left behind by older versions. Without `--delete`, the files are only listed:
+
+```bash
+python manage.py educards_cleanup_files
+python manage.py educards_cleanup_files --delete
 ```
