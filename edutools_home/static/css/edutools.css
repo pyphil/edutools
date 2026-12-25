@@ -615,6 +615,11 @@ a.ec-qr-thumb:hover { border-color: var(--ec-accent); }
 .ec-copy-card { overflow-x: auto; }
 
 /* Notice board (DSB): full screen displays, also usable on phones */
+/* Fixed layer instead of background-attachment: fixed, which iOS does not support */
+.ec-dsb-page::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url("../images/dsb_waves.svg") center / 100% 100% no-repeat, linear-gradient(180deg, #f3f8ff, #dbe9fe);
+}
 .ec-dsb { padding: 1rem; display: grid; gap: 1rem; grid-template-columns: 1fr 1fr minmax(220px, 25%); align-items: start; }
 .ec-dsb.is-single { grid-template-columns: minmax(0, 1100px); justify-content: center; }
 .ec-dsb.is-display { grid-template-columns: 1fr 1fr minmax(220px, 29vw); }
@@ -642,7 +647,7 @@ a.ec-qr-thumb:hover { border-color: var(--ec-accent); }
 .ec-dsb-a4 th { background: #d9d9d9; }
 .ec-dsb-a4 tr:nth-child(odd) td { background: #f2f2f2; }
 .ec-dsb-clock { justify-self: center; padding: .4rem 1.4rem; border-radius: 999px; font: 700 clamp(1.4rem, 2vw, 2.6rem)/1.2 ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
-.ec-ticker { color: #d92d20; font-weight: 800; font-size: clamp(1.2rem, 2vw, 2.2rem); }
+.ec-ticker { padding: .35rem 0; border-radius: var(--ec-radius); background: #fff; box-shadow: var(--ec-shadow); color: #d92d20; font-weight: 800; font-size: clamp(1.2rem, 2vw, 2.2rem); }
 
 /* Drag & drop */
 .sortable-ghost { opacity: .35; }
