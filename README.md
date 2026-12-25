@@ -523,13 +523,8 @@ Back up the database while the application is running:
 python -c "import sqlite3; sqlite3.connect('db.sqlite3').execute(\"VACUUM INTO 'backup.sqlite3'\")"
 ```
 
-`backup.sqlite3` must not exist yet. Do not just copy `db.sqlite3`: the latest changes can still be in `db.sqlite3-wal`.
-This file and `db.sqlite3-shm` appear if the SQLite version of the server is recent enough for the faster WAL mode
-(3.51.3 or later, 3.50.7 or 3.44.6). Never delete them. Show the version:
-
-```bash
-python -c "import sqlite3; print(sqlite3.sqlite_version)"
-```
+`backup.sqlite3` must not exist yet. Simply copying `db.sqlite3` is only safe while nothing is being written, e.g. when the
+application is stopped.
 
 Check for deployment issues:
 
