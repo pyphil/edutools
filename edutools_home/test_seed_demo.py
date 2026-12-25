@@ -14,7 +14,10 @@ from clubs.models import Club, ClubChoice
 from clubs.models import Student as ClubStudent
 from clubs.services import auto_assign
 from eduCards.models import CardAttachment, CardsPage
+from library_manager.models import InventoryItem
+from qrcode_generator.models import QRCodeModel
 from terminfinder.models import Participant, Poll
+from WLANCodesWebApp.models import Code
 
 from .models import EdutoolsSetting
 
@@ -30,12 +33,14 @@ class SeedDemoTests(TestCase):
         self.media_root = Path(media_root)
 
     def seed(self, *args):
-        call_command('seed_demo', *args, stdout=StringIO())
+        out = StringIO()
+        call_command('seed_demo', *args, stdout=out)
+        return out.getvalue()
 
     def counts(self):
         return {model.__name__: model.objects.count()
                 for model in (User, Booking, Appointment, Club, ClubStudent, ClubChoice, Poll, Participant,
-                              CardsPage, CardAttachment)}
+                              CardsPage, CardAttachment, Code, InventoryItem, QRCodeModel)}
 
     def files(self):
         return sorted(path for path in self.media_root.rglob('*') if path.is_file())
@@ -84,6 +89,37 @@ class SeedDemoTests(TestCase):
         self.client.force_login(User.objects.get(username='agwahl'))
         self.assertContains(self.client.get(reverse('clubs:manage')), 'Roboter-AG')
         self.assertTrue(auto_assign(seed=1).assigned)
+
+    def test_offers_consist_of_two_titles(self):
+        self.seed()
+        offers = self.client.get(reverse('activity')).context['activities']
+        self.assertTrue(offers)
+        for first, second, _value in offers:
+            self.assertTrue(first.strip() and second.strip())
+
+    def test_qr_codes_and_board_for_admin(self):
+        self.seed()
+        admin = User.objects.get(username='admin')
+        self.client.force_login(admin)
+        codes = self.client.get(reverse('generate_qr_code')).context['codes']
+        self.assertEqual(len(codes), 3)
+        for code in codes:
+            response = self.client.get(f'/qrcode_generator/{code.image}')
+            self.assertEqual(response.status_code, 200)
+            response.close()
+        self.assertContains(self.client.get(reverse('eduCards:cards_page_list')), 'Digitale Schule')
+
+    def test_enough_unique_wlan_codes_for_each_duration(self):
+        self.seed()
+        for kind, duration in [('h', 1), ('h', 2), ('d', 1), ('y', 1)]:
+            self.assertGreaterEqual(Code.objects.filter(type=kind, duration=duration).count(), 300)
+        self.assertEqual(Code.objects.values('code').distinct().count(), Code.objects.count())
+
+    def test_accounts_are_listed(self):
+        User.objects.create_superuser('admin', password='something else')
+        output = self.seed()
+        self.assertRegex(output, r'mueller +demo1234 +MÜL')
+        self.assertRegex(output, r'admin +\(eigenes Passwort\)')
 
     @override_settings(DEBUG=False)
     def test_refuses_to_run_in_production(self):
