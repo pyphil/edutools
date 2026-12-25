@@ -150,7 +150,6 @@ under *Benutzerprofile* or in the Django admin. Do not rename the groups, the ap
 | `appointment_admin` | Manage the appointments and see the booking data (staff status is not enough, superusers always have access) |
 | `clubs_admin` | Manage the AG-Wahl (club election) |
 | `library_admin` | Manage the library |
-| `library_assistant` | Intended for library assistants, grants no additional rights yet |
 
 Except for `appointment_admin`, users with staff status have these rights without being in the group.
 

@@ -9,7 +9,6 @@ DEFAULT_GROUPS = (
     'appointment_admin',
     'clubs_admin',
     'library_admin',
-    'library_assistant',
 )
 
 
