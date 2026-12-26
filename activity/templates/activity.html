@@ -4,6 +4,9 @@
 {% block content %}
 <div class="ec-head"><div class="ec-head-text"><h1>Terminbuchung und Angebot für den {{ title }}</h1></div></div>
 
+{% if not booking_open %}
+  <div class="alert alert-warning"><i class="bi bi-lock"></i> Die Buchung ist nach außen gesperrt. Nur die Verwaltung sieht diese Seite und kann buchen. <a class="alert-link" href="{% url 'manage_bookings' %}">Buchung freischalten</a></div>
+{% endif %}
 {% if alert_full %}
   <div class="alert alert-danger">Das Angebot {{ alert_full }} ist ausgebucht.</div>
 {% endif %}
@@ -31,9 +34,9 @@
       <div class="ec-choices">
         {% for activity in activities %}
           <label class="ec-choice" for="activity_{{ forloop.counter }}">
-            <input class="form-check-input" type="radio" id="activity_{{ forloop.counter }}" name="select_activity" value="{{ activity.2 }}" required {% if "ausgebucht" in activity.2 %}disabled{% endif %}>
-            <span><small>Angebot 1</small>{{ activity.0 }}</span>
-            <span><small>Angebot 2</small>{{ activity.1 }}</span>
+            <input class="form-check-input" type="radio" id="activity_{{ forloop.counter }}" name="select_activity" value="{{ activity.id }}" required {% if activity.is_full %}disabled{% endif %}>
+            <span><small>Angebot 1</small>{{ activity.offer_1 }}</span>
+            {% if activity.offer_2 %}<span><small>Angebot 2</small>{{ activity.offer_2 }}</span>{% endif %}
           </label>
         {% endfor %}
       </div>

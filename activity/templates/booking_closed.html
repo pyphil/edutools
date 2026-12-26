@@ -1,0 +1,11 @@
+{% extends 'activity_base.html' %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
+{% block content %}
+<div class="ec-head"><div class="ec-head-text"><h1>Terminbuchung und Angebot für den {{ title }}</h1></div></div>
+
+<div class="ec-empty">
+  <i class="bi bi-lock ec-empty-icon"></i>
+  Die Buchung ist zurzeit nicht freigeschaltet.
+</div>
+{% endblock content %}

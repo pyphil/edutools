@@ -22,6 +22,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .forms import CardsPageForm, CategoryForm, CardForm, CardsPageShareForm, CommentForm
+from .limits import guest_is_limited
 from .models import (
     BACKGROUND_CSS, CARD_COLOR_CSS, LIGHT_BACKGROUNDS, CardsPage, Category, Card, CardAttachment, CardComment, CardReaction, CardsPageAccessToken,
 )
@@ -399,7 +400,7 @@ def delete_cards_page(request, page_id):
     return render_edu_cards(request, 'eduCards/confirm_delete.html', {
         'cards_page': cards_page,
         'object_label': f'das Board „{cards_page.title}“',
-        'details': 'Alle Spalten, Beiträge, Kommentare und Freigabe-Codes werden ebenfalls gelöscht.',
+        'details': 'Alle Spalten, Beiträge, Dateien, Kommentare und Freigabe-Codes werden ebenfalls gelöscht.',
         'cancel_url': board_url(cards_page),
     })
 
@@ -578,7 +579,7 @@ def delete_category(request, category_id):
     return render_edu_cards(request, 'eduCards/confirm_delete.html', {
         'cards_page': cards_page,
         'object_label': f'die Spalte „{category.name}“',
-        'details': f'{category.cards.count()} Beitrag/Beiträge in dieser Spalte werden ebenfalls gelöscht.',
+        'details': f'{category.cards.count()} Beitrag/Beiträge in dieser Spalte werden mit ihren Dateien ebenfalls gelöscht.',
         'cancel_url': board_url(cards_page),
     })
 
@@ -603,6 +604,22 @@ def reorder_categories(request, page_id):
 # ---------------------------------------------------------------------------
 # Cards
 # ---------------------------------------------------------------------------
+
+def _card_is_limited(request, form, cards_page):
+    """Rate limit for guests. The form is shown again with its content, so no text gets lost."""
+    if is_member(request, cards_page):
+        return False
+    key = get_viewer_key(request)
+    if guest_is_limited(request, 'card', cards_page.id, key):
+        form.add_error(None, 'Gerade werden sehr viele Beiträge gespeichert. '
+                             'Bitte warte eine Minute und speichere dann noch einmal.')
+        return True
+    if form.cleaned_data.get('attachments') and guest_is_limited(request, 'upload', cards_page.id, key):
+        form.add_error(None, 'In der letzten Stunde wurden sehr viele Dateien hochgeladen. '
+                             'Bitte versuche es später noch einmal oder speichere den Beitrag ohne Datei.')
+        return True
+    return False
+
 
 def _save_card(request, form, cards_page, card, is_new, fallback_category):
     member = is_member(request, cards_page)
@@ -645,6 +662,7 @@ def create_card(request, category_id):
         cards_page=cards_page, show_author_field=not member,
         initial={'category': category, 'author_name': request.session.get(GUEST_NAME_KEY, '')},
     )
+    limited = request.method == 'POST' and form.is_valid() and _card_is_limited(request, form, cards_page)
     if request.method == 'POST' and form.is_valid():
         card = form.save(commit=False)
         _save_card(request, form, cards_page, card, is_new=True, fallback_category=category)
@@ -655,7 +673,7 @@ def create_card(request, category_id):
         'cards_page': cards_page,
         'title': 'Neuer Beitrag',
         'card_color_css': CARD_COLOR_CSS,
-    })
+    }, status=429 if limited else 200)
 
 
 def edit_card(request, card_id):
@@ -672,6 +690,7 @@ def edit_card(request, card_id):
         request.POST or None, request.FILES or None, instance=card,
         cards_page=cards_page, show_author_field=not member,
     )
+    limited = request.method == 'POST' and form.is_valid() and _card_is_limited(request, form, cards_page)
     if request.method == 'POST' and form.is_valid():
         card = form.save(commit=False)
         _save_card(request, form, cards_page, card, is_new=False, fallback_category=original_category)
@@ -684,7 +703,7 @@ def edit_card(request, card_id):
         'files': card_files(card),
         'title': 'Beitrag bearbeiten',
         'card_color_css': CARD_COLOR_CSS,
-    })
+    }, status=429 if limited else 200)
 
 
 def delete_card(request, card_id):
@@ -766,6 +785,8 @@ def react_card(request, card_id):
     if not cards_page.allow_reactions or not can_view_page(request, cards_page):
         return JsonResponse({'error': 'forbidden'}, status=403)
     key = get_viewer_key(request)
+    if not is_member(request, cards_page) and guest_is_limited(request, 'reaction', cards_page.id, key):
+        return JsonResponse({'error': 'rate_limited'}, status=429)
     reaction, created = CardReaction.objects.get_or_create(card=card, voter_key=key)
     if not created:
         reaction.delete()
@@ -780,6 +801,11 @@ def add_comment(request, card_id):
         return no_access(request, cards_page, 'Auf diesem Board kannst du keine Kommentare schreiben.')
     form = CommentForm(request.POST)
     if form.is_valid():
+        if not is_member(request, cards_page) and \
+                guest_is_limited(request, 'comment', cards_page.id, get_viewer_key(request)):
+            messages.error(request, 'Gerade werden sehr viele Kommentare geschrieben. '
+                                    'Bitte warte eine Minute und versuche es dann noch einmal.')
+            return redirect(board_url(cards_page, f'card-{card.id}'))
         comment = CardComment(card=card, text=form.cleaned_data['text'].strip())
         if request.user.is_authenticated:
             comment.user = request.user

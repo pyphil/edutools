@@ -3,16 +3,21 @@ from django.contrib.auth.decorators import login_required
 from dsb.models import Key
 from django.contrib.admin.views.decorators import staff_member_required
 from accounts.models import UserProfile
+from terminfinder.cleanup import run_daily_cleanup
 from django.contrib.auth.models import User
 from django.contrib.auth.models import Group
 from django.db import transaction
 import csv
 from django.contrib import messages
+from .cleanup import clear_old_sessions
 from .forms import EdutoolsSettingForm
 from .models import EdutoolsSetting
 
 
 def edutools_home(request):
+    # deletes expired polls of the Terminfinder once a day (instead of a cron job)
+    run_daily_cleanup()
+    clear_old_sessions()
     return render(request, "edutools_home.html", {})
 
 

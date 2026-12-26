@@ -1,5 +1,6 @@
 {% extends 'edutools_shell.html' %}
+{% load static %}
 {% block title %}Terminbuchung{% endblock title %}
 {% block app_url %}{% url 'appointment' %}{% endblock app_url %}
-{% block app_icon %}bi-calendar-check{% endblock app_icon %}
+{% block app_mark %}<img src="{% static 'images/appointment.png' %}" alt="">{% endblock app_mark %}
 {% block app_name %}Terminbuchung{% endblock app_name %}

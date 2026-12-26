@@ -1,7 +1,8 @@
 {% extends 'edutools_shell.html' %}
+{% load static %}
 {% block title %}Angebote{% endblock title %}
 {% block app_url %}{% url 'activity' %}{% endblock app_url %}
-{% block app_icon %}bi-stars{% endblock app_icon %}
+{% block app_mark %}<img src="{% static 'images/activities.png' %}" alt="">{% endblock app_mark %}
 {% block app_name %}Angebote{% endblock app_name %}
 
 {% block app_nav %}
@@ -10,7 +11,8 @@
   <div class="ec-appnav-inner">
     <a class="ec-navlink {% if request.resolver_match.url_name == 'activity' %}active{% endif %}" href="{% url 'activity' %}"><i class="bi bi-calendar-check"></i> Buchung</a>
     <a class="ec-navlink {% if request.resolver_match.url_name == 'activity_lists' %}active{% endif %}" href="{% url 'activity_lists' %}"><i class="bi bi-card-list"></i> Interne Listen</a>
-    {% if user.is_staff %}
+    {% if is_activity_admin %}
+      <a class="ec-navlink {% if request.resolver_match.url_name == 'manage_bookings' %}active{% endif %}" href="{% url 'manage_bookings' %}"><i class="bi bi-list-check"></i> Buchungen verwalten</a>
       <a class="ec-navlink {% if request.resolver_match.url_name == 'manage_blocks_and_activities' %}active{% endif %}" href="{% url 'manage_blocks_and_activities' %}"><i class="bi bi-sliders"></i> Blöcke und Angebote verwalten</a>
     {% endif %}
   </div>

@@ -1,0 +1,65 @@
+{% extends 'clubs/clubs_admin_base.html' %}
+{% block title %}{{ student.full_name }} · AG-Wahl{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
+{% block content %}
+<a href="{{ back }}" class="ec-back"><i class="bi bi-arrow-left"></i> Zurück zur Liste</a>
+<div class="ec-head">
+  <div class="ec-head-text">
+    <h1>{{ student.full_name }}</h1>
+    {% if student.group %}<p>Klasse {{ student.group }}</p>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-5">
+    <div class="card h-100">
+      <div class="card-body text-center">
+        <h2 class="mb-1">Wahlcode</h2>
+        <div class="ec-token">{{ student.display_token }}</div>
+        <form method="post" class="mt-3" onsubmit="return confirm('Neuen Code erzeugen? Der bisherige Code wird ungültig.');">
+          {% csrf_token %}
+          <button type="submit" name="new_token" class="btn btn-sm btn-outline-warning"><i class="bi bi-arrow-repeat"></i> Neuen Code erzeugen</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card h-100">
+      <div class="card-body">
+        <h2 class="mb-2">Wünsche</h2>
+        {% if student.has_voted %}
+          <ol class="mb-2">{% for w in student.wishes %}{% if w %}<li>{{ w.name }}</li>{% endif %}{% endfor %}</ol>
+          <div class="small text-secondary">abgegeben am {{ student.choice.submitted_at|date:"d.m.Y, H:i" }} Uhr</div>
+          <form method="post" class="mt-3" onsubmit="return confirm('Wahl zurücksetzen? Die Wünsche werden gelöscht.');">
+            {% csrf_token %}
+            <button type="submit" name="reset_choice" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-circle"></i> Wahl zurücksetzen</button>
+          </form>
+        {% else %}
+          <span class="ec-status">noch nicht gewählt</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<form method="post" class="card">
+  <div class="card-body">
+    {% csrf_token %}
+    <h2>Angaben und Zuordnung</h2>
+    <div class="row g-3">
+      {% for field in form %}
+        <div class="col-md-6">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="d-flex flex-wrap justify-content-between gap-2 mt-4">
+      <button type="submit" name="save" class="btn btn-primary"><i class="bi bi-floppy"></i> Speichern</button>
+      <button type="submit" name="delete" class="btn btn-outline-danger" formnovalidate onclick="return confirm('{{ student.full_name|escapejs }} mit Wahlcode und Wahl löschen?');"><i class="bi bi-trash3"></i> Löschen</button>
+    </div>
+  </div>
+</form>
+{% endblock content %}

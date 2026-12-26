@@ -12,7 +12,6 @@ class DevicelistEntryForm(ModelForm):
             'datum',
             'stunde',
             'beschreibung',
-            'krzl'
         )
         widgets = {
             'room': forms.Select(attrs={'class': 'form-select'}),
@@ -20,7 +19,6 @@ class DevicelistEntryForm(ModelForm):
             'datum': forms.TextInput(attrs={'type': 'date', 'class': 'form-control', 'style': "height: 38px;"}),
             'stunde': forms.NumberInput(attrs={'class': 'form-control', 'min': 1, 'max': 11}),
             'beschreibung': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'krzl': forms.TextInput(attrs={'class': 'form-control'})
         }
 
 

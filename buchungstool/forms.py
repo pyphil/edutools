@@ -24,6 +24,17 @@ class BookingFormIpad(ModelForm):
         for field in fields:
             widgets[field] = forms.TextInput(attrs={'class': 'form-control'})
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Each page carries the entries it was loaded with, so changed_data only contains what was changed on this
+        # very page. A copy in the session would be shared by all tabs.
+        for field in self.fields.values():
+            field.show_hidden_initial = True
+
+    def seen_value(self, name):
+        """The entry that was on the page when it was loaded."""
+        return self.data.get(self[name].html_initial_name, '')
+
 
 class RoomAlertForm(ModelForm):
     class Meta:
