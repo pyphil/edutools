@@ -21,7 +21,7 @@
 - **QR Code Generator** with management of the generated codes
 - **Appointment:** Enables parents to book an appointment, e.g. for the school's registration procedure, while school staff can manage the appointments and print lists in the backend.
 - **Terminfinder:** Finds a date for meetings. Teachers suggest lessons, times or whole days, colleagues vote with their account and parents or guests by link or QR code without an account. Includes invitations and reminders by e-mail and a calendar file for the final date. Polls are deleted automatically 30 days after the last suggested date.
-- **Activity:** Enables parents to book different kind of activities, e.g. to organize the Open Day. Booking stays closed until it is opened in the management page.
+- **Activity:** Enables parents to book different kind of activities, e.g. to organize the Open Day.
 - **AG-Wahl (club election):** Students choose their first, second and third wish for the school's clubs with a personal code, without an account. Staff import the class lists, print the codes as slips with QR codes, let *eduTools* assign the students by wish and maximum group size, adjust the result by hand and print the lists by club or class. Admins (staff status) and members of the group `clubs_admin` manage the election.
 - **Digital notice board** also displaying the school's substitute teacher schedule
 
@@ -44,7 +44,7 @@
 - **QR-Code Generator** mit Verwaltung der generierten Codes
 - **Termin:** Ermöglicht es den Eltern, einen Termin zu buchen, z. B. für das Anmeldeverfahren der Schule, während das Schulpersonal die Termine verwalten und Listen im Backend drucken kann.
 - **Terminfinder:** Findet einen gemeinsamen Termin. Lehrkräfte schlagen Unterrichtsstunden, Uhrzeiten oder ganze Tage vor, das Kollegium stimmt mit eigenem Konto ab, Eltern und Gäste per Link oder QR-Code ohne Konto. Mit Einladungen und Erinnerungen per E-Mail und Kalenderdatei für den finalen Termin. Umfragen werden 30 Tage nach dem letzten vorgeschlagenen Termin automatisch gelöscht.
-- **Aktivität:** Ermöglicht es den Eltern, verschiedene Arten von Aktivitäten zu buchen, z.B. für den Tag der offenen Tür. Die Buchung ist gesperrt, bis sie in der Verwaltung freigeschaltet wird.
+- **Aktivität:** Ermöglicht es den Eltern, verschiedene Arten von Aktivitäten zu buchen, z.B. für den Tag der offenen Tür.
 - **AG-Wahl:** Schüler:innen geben mit einem persönlichen Wahlcode ohne eigenes Konto ihren Erst-, Zweit- und Drittwunsch für die Arbeitsgemeinschaften ab. Das Kollegium importiert die Klassenlisten, druckt die Codes als Zettel mit QR-Code, lässt nach Wünschen und maximaler Gruppengröße automatisch zuordnen, passt das Ergebnis von Hand an und druckt Listen nach AG oder Klasse. Verwalten können die Wahl Admins (Mitarbeiter-Status) und Mitglieder der Gruppe `clubs_admin`.
 - **Digitales Schwarzes Brett** mit Vertretungsplanansicht
 
