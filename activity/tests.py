@@ -209,7 +209,9 @@ class DeleteBookingsTests(TestCase):
         session = self.client.session
         session['last_booking_id'] = self.first.id
         session.save()
-        self.assertContains(self.client.get(reverse('success')), 'Chemie')
+        response = self.client.get(reverse('success'))
+        self.assertContains(response, '<li>Chemie</li>')
+        self.assertContains(response, '<li>Sport</li>')
         self.first.delete()
         self.assertRedirects(self.client.get(reverse('success')), reverse('activity'))
 
