@@ -99,8 +99,16 @@
   </div>
 </div>
 
-<h2 id="booking-list" class="h5 mt-5 mb-3" style="scroll-margin-top: 5rem;">Buchungen ({{ bookings|length }})</h2>
-<form method="post" class="card ec-table-card mb-4">
+<div id="booking-list" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-5 mb-3" style="scroll-margin-top: 5rem;">
+  <h2 class="h5 mb-0">Buchungen (<span id="booking-count">{{ bookings|length }}</span>)</h2>
+  {% if bookings %}
+    <label class="ec-search mb-0">
+      <i class="bi bi-search"></i>
+      <input type="search" id="booking-search" class="form-control" placeholder="Buchungen suchen …" aria-label="Buchungen suchen" autocomplete="off">
+    </label>
+  {% endif %}
+</div>
+<form method="post" class="card ec-table-card mb-4" id="booking-form">
   {% csrf_token %}
   <table class="table ec-stack">
     <thead>
@@ -108,7 +116,7 @@
     </thead>
     <tbody>
       {% for booking in bookings %}
-        <tr>
+        <tr class="booking-row">
           <td data-label="Block">{{ booking.block }}</td>
           <td data-label="Kind" class="fw-semibold">{{ booking.student_name }}</td>
           <td data-label="Erz.">{{ booking.parents_name }}</td>
@@ -120,6 +128,7 @@
       {% empty %}
         <tr><td colspan="5" class="text-center text-secondary py-4">Noch keine Buchungen.</td></tr>
       {% endfor %}
+      <tr id="booking-no-match" class="d-none"><td colspan="5" class="text-center text-secondary py-4">Keine passende Buchung gefunden.</td></tr>
     </tbody>
   </table>
 </form>
@@ -129,12 +138,41 @@
   <div class="card-body">
     {% csrf_token %}
     <h2 class="text-danger">Alle Buchungen löschen</h2>
-    <p class="small mb-3">Löscht die Buchungen aller Blöcke endgültig. Blöcke und Angebotskombinationen bleiben erhalten.</p>
+    <p class="small mb-3">Löscht die Buchungen aller Blöcke endgültig, unabhängig von der Suche. Blöcke und Angebotskombinationen bleiben erhalten.</p>
     <div class="d-flex gap-2 flex-wrap">
       <input type="text" name="confirm" class="form-control" style="max-width: 220px;" placeholder="LÖSCHEN eingeben" autocomplete="off" aria-label="Zur Bestätigung LÖSCHEN eingeben">
       <button type="submit" name="delete_all_bookings" class="btn btn-outline-danger"><i class="bi bi-trash3"></i> Alle löschen</button>
     </div>
   </div>
 </form>
+
+<script>
+(function () {
+  const search = document.getElementById('booking-search');
+  const rows = Array.from(document.querySelectorAll('.booking-row'));
+  const key = 'activity-booking-search';
+
+  function filter() {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let found = 0;
+    rows.forEach(function (row) {
+      // nur die Datenzellen, jedes Wort muss vorkommen
+      const text = Array.from(row.querySelectorAll('td[data-label]'), cell => cell.textContent).join(' ').toLowerCase();
+      const match = words.every(word => text.includes(word));
+      row.classList.toggle('d-none', !match);
+      if (match) { found++; }
+    });
+    document.getElementById('booking-count').textContent = words.length ? found + ' von ' + rows.length : rows.length;
+    document.getElementById('booking-no-match').classList.toggle('d-none', found > 0);
+  }
+
+  search.addEventListener('input', filter);
+  // Suche nach dem Löschen einer Buchung beibehalten
+  document.getElementById('booking-form').addEventListener('submit', () => sessionStorage.setItem(key, search.value));
+  search.value = sessionStorage.getItem(key) || '';
+  sessionStorage.removeItem(key);
+  filter();
+})();
+</script>
 {% endif %}
 {% endblock content %}

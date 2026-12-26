@@ -171,7 +171,7 @@ class DeleteBookingsTests(TestCase):
             for name in ("Mia O'Neill", 'Ben')]
 
     def test_delete_single_booking(self):
-        self.assertContains(self.client.get(self.url), 'Buchungen (2)')
+        self.assertContains(self.client.get(self.url), '<span id="booking-count">2</span>')
         for _ in range(2):  # der zweite Klick darf keinen Fehler auslösen
             response = self.client.post(self.url, {'delete_booking': self.first.id})
             self.assertRedirects(response, f'{self.url}#booking-list')
@@ -184,6 +184,11 @@ class DeleteBookingsTests(TestCase):
         self.assertEqual(BookedActivity.objects.count(), 0)
         self.assertEqual((ActivityBlock.objects.count(), Activity.objects.count()), (1, 1))
         self.assertContains(self.client.get(self.url), '2 Buchungen wurden gelöscht.')
+
+    def test_search_field_only_with_bookings(self):
+        self.assertContains(self.client.get(self.url), 'id="booking-search"')
+        BookedActivity.objects.all().delete()
+        self.assertNotContains(self.client.get(self.url), 'booking-search')
 
     def test_only_managers_delete(self):
         teacher = get_user_model().objects.create_user(username='teacher', password='x')
