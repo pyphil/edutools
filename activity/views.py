@@ -114,7 +114,7 @@ def activity_lists(request):
         )
     else:
         current_activity = "all"
-        bookings = BookedActivity.objects.filter(block=current_block_id)
+        bookings = BookedActivity.objects.filter(block=current_block_id).select_related('activity')
 
     return render(
         request,

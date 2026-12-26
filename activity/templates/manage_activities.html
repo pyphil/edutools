@@ -104,7 +104,7 @@
   {% if bookings %}
     <label class="ec-search mb-0">
       <i class="bi bi-search"></i>
-      <input type="search" id="booking-search" class="form-control" placeholder="Buchungen suchen …" aria-label="Buchungen suchen" autocomplete="off">
+      <input type="search" id="booking-search" class="form-control" placeholder="Suchen …" aria-label="Buchungen suchen" autocomplete="off">
     </label>
   {% endif %}
 </div>
@@ -120,7 +120,7 @@
           <td data-label="Block">{{ booking.block }}</td>
           <td data-label="Kind" class="fw-semibold">{{ booking.student_name }}</td>
           <td data-label="Erz.">{{ booking.parents_name }}</td>
-          <td data-label="Angebote">{{ booking.activity }}</td>
+          <td data-label="Angebote">{% include "activity_offers.html" with activity=booking.activity %}</td>
           <td class="ec-stack-actions text-end">
             <button type="submit" name="delete_booking" value="{{ booking.id }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Buchung von „{{ booking.student_name|escapejs }}“ löschen?');" title="Löschen" aria-label="Buchung von {{ booking.student_name }} löschen"><i class="bi bi-trash3"></i></button>
           </td>

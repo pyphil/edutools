@@ -185,6 +185,12 @@ class DeleteBookingsTests(TestCase):
         self.assertEqual((ActivityBlock.objects.count(), Activity.objects.count()), (1, 1))
         self.assertContains(self.client.get(self.url), '2 Buchungen wurden gelöscht.')
 
+    def test_offers_are_listed_separately(self):
+        for url in (self.url, reverse('activity_lists')):
+            response = self.client.get(url)
+            self.assertContains(response, '<li>Chemie</li>', count=2)
+            self.assertContains(response, '<li>Sport</li>', count=2)
+
     def test_search_field_only_with_bookings(self):
         self.assertContains(self.client.get(self.url), 'id="booking-search"')
         BookedActivity.objects.all().delete()
