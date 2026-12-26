@@ -45,7 +45,7 @@
           <td data-label="Kind" class="fw-semibold">{{ booking.student_name }}</td>
           {% if current_activity == "all" %}
             <td data-label="Erz.">{{ booking.parents_name }}</td>
-            <td data-label="Angebote">{{ booking.activity }}</td>
+            <td data-label="Angebote">{% include "activity_offers.html" with activity=booking.activity %}</td>
           {% endif %}
         </tr>
       {% empty %}

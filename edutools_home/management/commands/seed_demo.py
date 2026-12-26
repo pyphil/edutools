@@ -482,7 +482,7 @@ class Command(BaseCommand):
         self.log(f'{Appointment.objects.count()} Termine.')
 
     def activities(self):
-        ActivitySetting.objects.get_or_create(id=1, defaults={'title': 'Tag der offenen Tür'})
+        ActivitySetting.objects.get_or_create(id=1, defaults={'title': 'Tag der offenen Tür', 'booking_open': True})
         if ActivityBlock.objects.exists():
             return
         blocks = [ActivityBlock.objects.create(name=n, order=i) for i, n in

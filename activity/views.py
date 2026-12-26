@@ -18,7 +18,10 @@ def is_activity_admin(user):
 # @login_required
 def activity(request):
     blocks = ActivityBlock.objects.all()
-    title = ActivitySetting.objects.all().first().title
+    setting = ActivitySetting.get()
+    is_admin = is_activity_admin(request.user)
+    if not setting.booking_open and not is_admin:
+        return render(request, "booking_closed.html", {"title": setting.title})
     if blocks:
         current_block_id = int(request.GET.get("block", blocks.first().id))
     else:
@@ -65,7 +68,9 @@ def activity(request):
         request,
         "activity.html",
         {
-            "title": title,
+            "title": setting.title,
+            "booking_open": setting.booking_open,
+            "is_activity_admin": is_admin,
             "activities": activities,
             "blocks": blocks,
             "current_block_id": current_block_id,
@@ -76,14 +81,15 @@ def activity(request):
 
 
 def success(request):
-    id = request.session.get("last_booking_id")
-    obj = BookedActivity.objects.get(id=id)
-    title = ActivitySetting.objects.all().first().title
+    obj = BookedActivity.objects.filter(id=request.session.get("last_booking_id")).first()
+    if obj is None:  # noch nichts gebucht oder Buchung inzwischen gelöscht
+        return redirect("activity")
     return render(
         request,
         "success.html",
         {
-            "title": title,
+            "title": ActivitySetting.get().title,
+            "is_activity_admin": is_activity_admin(request.user),
             "activity_block": obj.block,
             "activity": obj.activity,
         },
@@ -108,7 +114,7 @@ def activity_lists(request):
         )
     else:
         current_activity = "all"
-        bookings = BookedActivity.objects.filter(block=current_block_id)
+        bookings = BookedActivity.objects.filter(block=current_block_id).select_related('activity')
 
     return render(
         request,
@@ -119,6 +125,7 @@ def activity_lists(request):
             "activities": activities,
             "bookings": bookings,
             "current_activity": current_activity,
+            "is_activity_admin": is_activity_admin(request.user),
         },
     )
 
@@ -168,11 +175,36 @@ def manage_blocks_and_activities(request):
     if request.method == "POST":
         # -------- Title --------
         if 'save_title' in request.POST:
-            title_instance = ActivitySetting.objects.all().first()  # Assuming single instance
-            title_form = ActivitySettingForm(request.POST, instance=title_instance)
+            title_form = ActivitySettingForm(request.POST, instance=ActivitySetting.get())
             if title_form.is_valid():
                 title_form.save()
                 # Optionally: show success message, handle further logic
+            return redirect(manage_url)
+
+        # -------- Booking open/closed --------
+        if 'set_booking_open' in request.POST:
+            setting = ActivitySetting.get()
+            setting.booking_open = request.POST['set_booking_open'] == '1'
+            setting.save()
+            if setting.booking_open:
+                messages.success(request, 'Die Buchung ist jetzt nach außen freigeschaltet.')
+            else:
+                messages.success(request, 'Die Buchung ist jetzt nach außen gesperrt.')
+            return redirect(manage_url)
+
+        # -------- Bookings --------
+        if 'delete_booking' in request.POST:
+            # filter statt get: bei doppeltem Klick ist die Buchung schon weg
+            BookedActivity.objects.filter(pk=request.POST['delete_booking']).delete()
+            return redirect(f"{manage_url}#booking-list")
+
+        if 'delete_all_bookings' in request.POST:
+            if request.POST.get('confirm', '').strip().upper() == 'LÖSCHEN':
+                count, _ = BookedActivity.objects.all().delete()
+                buchungen = '1 Buchung wurde' if count == 1 else f'{count} Buchungen wurden'
+                messages.success(request, f'{buchungen} gelöscht.')
+            else:
+                messages.error(request, 'Nichts gelöscht: Bitte zur Bestätigung LÖSCHEN eingeben.')
             return redirect(manage_url)
 
         # -------- Blocks --------
@@ -229,8 +261,8 @@ def manage_blocks_and_activities(request):
     # GET
     blocks = ActivityBlock.objects.all().order_by('order')
     activities = Activity.objects.all().order_by('order')
-    title = ActivitySetting.objects.all().first()
-    title_form = ActivitySettingForm(instance=title)
+    setting = ActivitySetting.get()
+    title_form = ActivitySettingForm(instance=setting)
 
     context = {
         'title_form': title_form,
@@ -238,5 +270,9 @@ def manage_blocks_and_activities(request):
         'activity_form': activity_form,
         'blocks': blocks,
         'activities': activities,
+        'booking_open': setting.booking_open,
+        'bookings': BookedActivity.objects.select_related('block', 'activity').order_by(
+            'block__order', 'block_id', 'student_name'),
+        'is_activity_admin': True,
     }
     return render(request, "manage_activities.html", context)
