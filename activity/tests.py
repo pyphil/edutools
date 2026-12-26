@@ -1,7 +1,8 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
-from django.test import TestCase, TransactionTestCase
+from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
 from .models import Activity, ActivityBlock, ActivitySetting, BookedActivity
@@ -64,7 +65,7 @@ class ManageBlocksAndActivitiesRedirectTests(TestCase):
 
 class BookingTests(TestCase):
     def setUp(self):
-        ActivitySetting.objects.create(title='Tag der offenen Tür')
+        ActivitySetting.objects.create(title='Tag der offenen Tür', booking_open=True)
         self.late = ActivityBlock.objects.create(name='Spät', order=2)
         self.early = ActivityBlock.objects.create(name='Früh', order=1)
 
@@ -100,6 +101,108 @@ class BookingTests(TestCase):
         self.assertFalse(response.context['activities'][0].is_full)
 
 
+class BookingOpenTests(TestCase):
+    def setUp(self):
+        self.block = ActivityBlock.objects.create(name='Block A', order=1)
+        self.activity = Activity.objects.create(offer_1='Chemie', offer_2='Sport', order=1)
+        self.url = reverse('activity')
+        self.manage_url = reverse('manage_blocks_and_activities')
+        self.manager = get_user_model().objects.create_user(username='manager', password='x')
+        self.manager.groups.add(Group.objects.get_or_create(name='activity_admin')[0])
+        self.teacher = get_user_model().objects.create_user(username='teacher', password='x')
+
+    def book(self):
+        return self.client.post(self.url, {
+            'select_activity': self.activity.id, 'student_name': 'Kind', 'parents_name': 'Eltern'})
+
+    def test_closed_by_default(self):
+        ActivitySetting.objects.create(title='Infotag')
+        for user in (None, self.teacher):
+            if user:
+                self.client.force_login(user)
+            response = self.client.get(self.url)
+            self.assertContains(response, 'Infotag')
+            self.assertContains(response, 'zurzeit nicht freigeschaltet')
+            self.assertNotContains(response, 'Chemie')
+            self.assertContains(self.book(), 'zurzeit nicht freigeschaltet')
+        self.assertEqual(BookedActivity.objects.count(), 0)
+
+    def test_manager_can_book_while_closed(self):
+        self.client.force_login(self.manager)
+        self.assertContains(self.client.get(self.url), 'nach außen gesperrt')
+        self.assertRedirects(self.book(), reverse('success'))
+
+    def test_open_and_close(self):
+        # ohne Einstellungszeile, wie bei einer neuen Installation
+        manager = Client()
+        manager.force_login(self.manager)
+        self.assertRedirects(manager.post(self.manage_url, {'set_booking_open': '1'}), self.manage_url)
+        self.assertContains(self.client.get(self.url), 'Chemie')
+        self.assertRedirects(self.book(), reverse('success'))
+        manager.post(self.manage_url, {'save_title': '1', 'title': 'Infotag'})
+        self.assertTrue(ActivitySetting.objects.get().booking_open)
+        manager.post(self.manage_url, {'set_booking_open': '0'})
+        self.assertContains(self.client.get(self.url), 'zurzeit nicht freigeschaltet')
+
+    def test_only_managers_open_the_booking(self):
+        self.client.post(self.manage_url, {'set_booking_open': '1'})
+        self.client.force_login(self.teacher)
+        self.client.post(self.manage_url, {'set_booking_open': '1'})
+        self.assertFalse(ActivitySetting.get().booking_open)
+
+    def test_managers_see_link_to_management(self):
+        link = f'href="{self.manage_url}"'
+        self.client.force_login(self.teacher)
+        self.assertNotContains(self.client.get(reverse('activity_lists')), link)
+        self.client.force_login(self.manager)
+        for url in (self.url, reverse('activity_lists'), self.manage_url):
+            self.assertContains(self.client.get(url), link)
+
+
+class DeleteBookingsTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username='admin', password='x', is_staff=True)
+        self.client.force_login(self.user)
+        self.url = reverse('manage_blocks_and_activities')
+        block = ActivityBlock.objects.create(name='Block A', order=1)
+        activity = Activity.objects.create(offer_1='Chemie', offer_2='Sport', order=1)
+        self.first, self.second = [
+            BookedActivity.objects.create(block=block, activity=activity, student_name=name, parents_name='Eltern')
+            for name in ("Mia O'Neill", 'Ben')]
+
+    def test_delete_single_booking(self):
+        self.assertContains(self.client.get(self.url), 'Buchungen (2)')
+        for _ in range(2):  # der zweite Klick darf keinen Fehler auslösen
+            response = self.client.post(self.url, {'delete_booking': self.first.id})
+            self.assertRedirects(response, f'{self.url}#booking-list')
+        self.assertEqual(list(BookedActivity.objects.all()), [self.second])
+
+    def test_delete_all_needs_confirmation(self):
+        self.client.post(self.url, {'delete_all_bookings': '', 'confirm': 'ja'})
+        self.assertEqual(BookedActivity.objects.count(), 2)
+        self.client.post(self.url, {'delete_all_bookings': '', 'confirm': 'löschen'})
+        self.assertEqual(BookedActivity.objects.count(), 0)
+        self.assertEqual((ActivityBlock.objects.count(), Activity.objects.count()), (1, 1))
+        self.assertContains(self.client.get(self.url), '2 Buchungen wurden gelöscht.')
+
+    def test_only_managers_delete(self):
+        teacher = get_user_model().objects.create_user(username='teacher', password='x')
+        anonymous, logged_in = Client(), Client()
+        logged_in.force_login(teacher)
+        for client in (anonymous, logged_in):
+            client.post(self.url, {'delete_booking': self.first.id})
+            client.post(self.url, {'delete_all_bookings': '', 'confirm': 'LÖSCHEN'})
+        self.assertEqual(BookedActivity.objects.count(), 2)
+
+    def test_success_page_after_deletion(self):
+        session = self.client.session
+        session['last_booking_id'] = self.first.id
+        session.save()
+        self.assertContains(self.client.get(reverse('success')), 'Chemie')
+        self.first.delete()
+        self.assertRedirects(self.client.get(reverse('success')), reverse('activity'))
+
+
 class SplitOffersMigrationTests(TransactionTestCase):
     before = [('activity', '0007_rename_activitysettings_activitysetting')]
     after = [('activity', '0008_split_offers')]
@@ -110,7 +213,8 @@ class SplitOffersMigrationTests(TransactionTestCase):
         return MigrationExecutor(connection).loader.project_state(target).apps
 
     def tearDown(self):
-        self.migrate(self.after)
+        # wieder auf den neuesten Stand, nicht nur bis 0008
+        self.migrate(MigrationExecutor(connection).loader.graph.leaf_nodes('activity'))
 
     def test_split_and_back(self):
         apps = self.migrate(self.before)

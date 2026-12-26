@@ -3,6 +3,12 @@ from django.db import models
 
 class ActivitySetting(models.Model):
     title = models.CharField(max_length=300)
+    booking_open = models.BooleanField('Buchung freigeschaltet', default=False)
+
+    @classmethod
+    def get(cls):
+        """Die eine Einstellungszeile. Fehlt sie noch, eine ungespeicherte mit Standardwerten."""
+        return cls.objects.order_by('pk').first() or cls(title='Tag der offenen Tür')
 
 
 class ActivityBlock(models.Model):

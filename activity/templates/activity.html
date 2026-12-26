@@ -4,6 +4,9 @@
 {% block content %}
 <div class="ec-head"><div class="ec-head-text"><h1>Terminbuchung und Angebot für den {{ title }}</h1></div></div>
 
+{% if not booking_open %}
+  <div class="alert alert-warning"><i class="bi bi-lock"></i> Die Buchung ist nach außen gesperrt. Nur die Verwaltung sieht diese Seite und kann buchen. <a class="alert-link" href="{% url 'manage_blocks_and_activities' %}">Freischalten in der Verwaltung</a></div>
+{% endif %}
 {% if alert_full %}
   <div class="alert alert-danger">Das Angebot {{ alert_full }} ist ausgebucht.</div>
 {% endif %}
