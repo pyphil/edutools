@@ -106,7 +106,7 @@ class BookingOpenTests(TestCase):
         self.block = ActivityBlock.objects.create(name='Block A', order=1)
         self.activity = Activity.objects.create(offer_1='Chemie', offer_2='Sport', order=1)
         self.url = reverse('activity')
-        self.manage_url = reverse('manage_blocks_and_activities')
+        self.manage_url = reverse('manage_bookings')
         self.manager = get_user_model().objects.create_user(username='manager', password='x')
         self.manager.groups.add(Group.objects.get_or_create(name='activity_admin')[0])
         self.teacher = get_user_model().objects.create_user(username='teacher', password='x')
@@ -139,7 +139,7 @@ class BookingOpenTests(TestCase):
         self.assertRedirects(manager.post(self.manage_url, {'set_booking_open': '1'}), self.manage_url)
         self.assertContains(self.client.get(self.url), 'Chemie')
         self.assertRedirects(self.book(), reverse('success'))
-        manager.post(self.manage_url, {'save_title': '1', 'title': 'Infotag'})
+        manager.post(reverse('manage_blocks_and_activities'), {'save_title': '1', 'title': 'Infotag'})
         self.assertTrue(ActivitySetting.objects.get().booking_open)
         manager.post(self.manage_url, {'set_booking_open': '0'})
         self.assertContains(self.client.get(self.url), 'zurzeit nicht freigeschaltet')
@@ -151,19 +151,21 @@ class BookingOpenTests(TestCase):
         self.assertFalse(ActivitySetting.get().booking_open)
 
     def test_managers_see_link_to_management(self):
-        link = f'href="{self.manage_url}"'
+        manage_urls = (self.manage_url, reverse('manage_blocks_and_activities'))
         self.client.force_login(self.teacher)
-        self.assertNotContains(self.client.get(reverse('activity_lists')), link)
+        for link in manage_urls:
+            self.assertNotContains(self.client.get(reverse('activity_lists')), f'href="{link}"')
         self.client.force_login(self.manager)
-        for url in (self.url, reverse('activity_lists'), self.manage_url):
-            self.assertContains(self.client.get(url), link)
+        for url in (self.url, reverse('activity_lists'), *manage_urls):
+            for link in manage_urls:
+                self.assertContains(self.client.get(url), f'href="{link}"')
 
 
 class DeleteBookingsTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username='admin', password='x', is_staff=True)
         self.client.force_login(self.user)
-        self.url = reverse('manage_blocks_and_activities')
+        self.url = reverse('manage_bookings')
         block = ActivityBlock.objects.create(name='Block A', order=1)
         activity = Activity.objects.create(offer_1='Chemie', offer_2='Sport', order=1)
         self.first, self.second = [
