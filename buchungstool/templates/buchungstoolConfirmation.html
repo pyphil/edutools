@@ -13,10 +13,10 @@
       {% if series_id %}
         <p>Buchungen für Lerngruppe <strong>{{ lerngruppe }}</strong> wirklich löschen? Der ausgewählte und die nachfolgenden Serientermine werden gelöscht:</p>
         <p class="text-secondary small">{{ series }}</p>
-        <p>Du solltest diese Einträge <strong>nur</strong> löschen, wenn du <strong>{{ krzl }}</strong> bist!</p>
+        {% if not is_owner %}<p>Achtung: Diese Einträge gehören <strong>{{ krzl }}</strong>!</p>{% endif %}
       {% else %}
         <p>Buchung für Lerngruppe <strong>{{ lerngruppe }}</strong> wirklich löschen?</p>
-        <p>Du solltest diesen Eintrag <strong>nur</strong> löschen, wenn du <strong>{{ krzl }}</strong> bist!</p>
+        {% if not is_owner %}<p>Achtung: Dieser Eintrag gehört <strong>{{ krzl }}</strong>!</p>{% endif %}
       {% endif %}
       <div class="ec-actions ec-form-actions justify-content-center">
         {% if series_id %}

@@ -47,26 +47,30 @@
 
 <div class="card">
   <div class="card-body">
-    <h2>Angebote</h2>
-    <form method="post" class="ec-order-row mb-3">
+    <h2 class="mb-1">Angebotskombinationen</h2>
+    <p class="small text-secondary">Jede Kombination besteht aus zwei Angeboten, die das Kind nacheinander besucht. Sie steht in allen Blöcken zur Wahl.</p>
+    <form method="post" class="ec-order-row is-combo mb-3">
       {% csrf_token %}
-      {{ activity_form.name }}
+      {{ activity_form.offer_1 }}
+      {{ activity_form.offer_2 }}
       {{ activity_form.order }}
       <button type="submit" name="add_activity" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Hinzufügen</button>
     </form>
     <ul id="activity-list" class="list-group list-group-flush">
       {% for item in activities %}
         <li id="activity-{{ item.id }}" data-id="{{ item.id }}" class="list-group-item px-0">
-          <form method="post" class="ec-order-row">
+          <form method="post" class="ec-order-row is-combo">
             {% csrf_token %}
             <input type="hidden" name="activity_id" value="{{ item.id }}">
-            <input type="text" name="name" value="{{ item.name }}" class="form-control" aria-label="Name">
+            <input type="text" name="offer_1" value="{{ item.offer_1 }}" class="form-control" placeholder="Angebot 1" aria-label="Angebot 1" maxlength="200" required>
+            <input type="text" name="offer_2" value="{{ item.offer_2 }}" class="form-control" placeholder="Angebot 2" aria-label="Angebot 2" maxlength="200" required>
             <input type="number" name="order" value="{{ item.order }}" class="form-control" aria-label="Reihenfolge">
             <span class="ec-row-actions">
               <button type="submit" name="save_activity" class="btn btn-secondary" title="Speichern" aria-label="Speichern"><i class="bi bi-floppy"></i></button>
-              <button type="submit" name="delete_activity" class="btn btn-outline-danger" onclick="return confirm('Angebot löschen?');" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
+              <button type="submit" name="delete_activity" class="btn btn-outline-danger" onclick="return confirm('Angebotskombination löschen?');" title="Löschen" aria-label="Löschen"><i class="bi bi-trash3"></i></button>
             </span>
           </form>
+          {% if not item.offer_2 %}<p class="small text-danger mt-1 mb-0"><i class="bi bi-exclamation-triangle"></i> Angebot 2 fehlt. Bitte die beiden Titel prüfen und eintragen.</p>{% endif %}
         </li>
       {% endfor %}
     </ul>

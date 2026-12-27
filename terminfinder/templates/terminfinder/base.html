@@ -1,0 +1,7 @@
+{% extends 'edutools_shell.html' %}
+{% load static %}
+{% block title %}Terminfinder{% endblock title %}
+{% block app_url %}{% url 'terminfinder:poll_list' %}{% endblock app_url %}
+{% block app_mark %}<img src="{% static 'images/terminfinder.png' %}" alt="">{% endblock app_mark %}
+{% block app_name %}Terminfinder{% endblock app_name %}
+{% block app_nav %}{% if user.is_authenticated %}{% include 'terminfinder/includes/nav.html' %}{% endif %}{% endblock app_nav %}

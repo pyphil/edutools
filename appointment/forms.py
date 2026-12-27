@@ -86,6 +86,12 @@ class AppointmentForm(forms.ModelForm):
             self.add_error('email_2', "Die E-Mail-Adressen stimmen nicht überein.")
         return cleaned
 
+    def save(self, commit=True):
+        # a new address has not received the reminder yet
+        if self.initial.get('email') != self.cleaned_data['email']:
+            self.instance.reminder_sent_at = None
+        return super().save(commit)
+
     def personal_data(self):
         """The cleaned personal data that is written to the appointment."""
         return {name: self.cleaned_data[name] for name in Appointment.PERSONAL_FIELDS}

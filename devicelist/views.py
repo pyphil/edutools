@@ -1,3 +1,5 @@
+import logging
+
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -6,13 +8,24 @@ from buchungstool_settings.models import Setting
 from .models import DevicelistEntry, Device, Status
 from accounts.mail import get_sender_address
 from accounts.models import UserProfile
+from accounts.ownership import can_edit, get_abbr
 from .forms import DevicelistEntryForm, DevicelistEntryFormLoggedIn
+from django.core.exceptions import PermissionDenied
 from django.core.mail import send_mail
 from django.db.models import Q
+
+logger = logging.getLogger(__name__)
 
 
 def is_teacher(user):
     return user.is_staff or user.groups.filter(name='teachers').exists()
+
+
+def mark_editable(user, entries):
+    entries = list(entries)
+    for entry in entries:
+        entry.editable = can_edit(user, entry.krzl)
+    return entries
 
 
 @login_required
@@ -29,7 +42,7 @@ def devicelist(request, room, date, std, entry_id):
         'std': std,
         'devices': devices,
         'iPads_with_entry': iPads_with_entry,
-        'devicelist': obj,
+        'devicelist': mark_editable(request.user, obj),
         'entry_id': entry_id,
     }
     return render(request, 'devicelist.html', context)
@@ -95,7 +108,7 @@ def devicelist_all(request):
         sortdate = ""
 
     context = {
-        'devicelist': obj,
+        'devicelist': mark_editable(request.user, obj),
         'options': options,
         'rooms': rooms,
         'filter_status': filter_status,
@@ -110,6 +123,8 @@ def devicelist_all(request):
 @user_passes_test(is_teacher)
 def devicelistEntry(request, id, room, date, std, entry_id):
     obj = get_object_or_404(DevicelistEntry, id=id)
+    if not can_edit(request.user, obj.krzl):
+        raise PermissionDenied
     if request.method == "GET":
         # Update -> load instance
         if request.user.is_staff:
@@ -204,6 +219,7 @@ def devicelistEntry(request, id, room, date, std, entry_id):
         'std': std,
         'support_id': id,
         'email': email,
+        'krzl': obj.krzl,
         'devicelist_all': request.GET.get('devicelist_all'),
     }
 
@@ -213,6 +229,7 @@ def devicelistEntry(request, id, room, date, std, entry_id):
 @login_required
 @user_passes_test(is_teacher)
 def devicelistEntryNew(request, room=None, date=None, std=None, entry_id=None):
+    abbr = get_abbr(request.user)
     # get room id to pass in for initial data
     if room:
         room_id = get_object_or_404(Room, short_name=room).id
@@ -229,7 +246,11 @@ def devicelistEntryNew(request, room=None, date=None, std=None, entry_id=None):
             if request.user.is_staff:
                 f = DevicelistEntryFormLoggedIn(request.POST)
             else:
+                if not abbr:
+                    raise PermissionDenied
                 f = DevicelistEntryForm(request.POST)
+                # teachers can only create tickets for themselves
+                f.instance.krzl = abbr
             if f.is_valid():
                 koffer = get_object_or_404(Room, id=int(request.POST.get('room')))
                 device = Device.objects.get(id=int(request.POST.get('device')))
@@ -264,6 +285,7 @@ def devicelistEntryNew(request, room=None, date=None, std=None, entry_id=None):
         'room': room,
         'devicelist': f,
         'nodelete': True,
+        'krzl': abbr,
         'date': date,
         'std': std,
         'entry_id': entry_id
@@ -302,10 +324,7 @@ def send_support_mail(subject, mail_text, email_to_second):
     sender = get_sender_address()
     if not sender:
         return
-    send_mail(
-        subject,
-        mail_text,
-        sender,
-        recipients,
-        fail_silently=True,
-    )
+    try:
+        send_mail(subject, mail_text, sender, recipients)
+    except Exception:
+        logger.exception("Support mail could not be sent.")

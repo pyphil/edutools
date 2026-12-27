@@ -1,0 +1,151 @@
+{% extends 'clubs/clubs_admin_base.html' %}
+{% block title %}Schüler:innen · AG-Wahl{% endblock title %}
+
+{% block content %}
+<div class="ec-head">
+  <div class="ec-head-text">
+    <h1>Schüler:innen und Zuordnung</h1>
+    <p><b>{{ students|length }}</b> von {{ total_count }} Schüler:innen</p>
+  </div>
+  <div class="ec-actions">
+    <button class="btn btn-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#add-student" aria-expanded="false" aria-controls="add-student"><i class="bi bi-person-plus"></i> Schüler:in nachtragen</button>
+  </div>
+</div>
+
+<div class="collapse" id="add-student">
+  <form method="post" class="card mb-4">
+    <div class="card-body">
+      {% csrf_token %}
+      <h2>Schüler:in nachtragen</h2>
+      <div class="ec-filter">
+        <div><label class="form-label" for="{{ add_form.last_name.id_for_label }}">Nachname</label>{{ add_form.last_name }}</div>
+        <div><label class="form-label" for="{{ add_form.first_name.id_for_label }}">Vorname</label>{{ add_form.first_name }}</div>
+        <div><label class="form-label" for="{{ add_form.group.id_for_label }}">Klasse</label>{{ add_form.group }}</div>
+        <div><label class="form-label" for="{{ add_form.assigned.id_for_label }}">AG (optional)</label>{{ add_form.assigned }}</div>
+        <div><button type="submit" name="add_student" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Anlegen</button></div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<form method="get" class="card mb-4">
+  <div class="card-body ec-filter">
+    <div>
+      <label class="form-label" for="f-klasse">Klasse</label>
+      <select name="klasse" id="f-klasse" class="form-select" onchange="this.form.submit()">
+        <option value="">alle</option>
+        {% for g in groups %}<option value="{{ g|default:"none" }}" {% if g|default:"none" == current.klasse %}selected{% endif %}>{{ g|default:"(ohne)" }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="f-ag">Zugeordnete AG</label>
+      <select name="ag" id="f-ag" class="form-select" onchange="this.form.submit()">
+        <option value="">alle</option>
+        <option value="none" {% if current.ag == 'none' %}selected{% endif %}>– keine –</option>
+        {% for c in clubs %}<option value="{{ c.id }}" {% if current.ag == c.id|stringformat:"s" %}selected{% endif %}>{{ c.label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="f-status">Status</label>
+      <select name="status" id="f-status" class="form-select" onchange="this.form.submit()">
+        {% for key, label in status_filters.items %}<option value="{{ key }}" {% if key == current.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="form-label" for="f-q">Name</label>
+      <div class="input-group">
+        <input type="search" name="q" id="f-q" value="{{ current.q }}" class="form-control" placeholder="suchen …">
+        <button type="submit" class="btn btn-secondary" title="Suchen" aria-label="Suchen"><i class="bi bi-search"></i></button>
+        {% if current.klasse or current.ag or current.q or current.status %}
+          <a href="{% url 'clubs:manage_students' %}" class="btn btn-secondary" title="Filter zurücksetzen" aria-label="Filter zurücksetzen"><i class="bi bi-x-lg"></i></a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if students %}
+<form method="post" id="assign-form">
+  {% csrf_token %}
+  <div class="card ec-table-card">
+    <table class="table ec-stack">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Klasse</th>
+          <th>Wünsche</th>
+          <th>Zuordnung</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for s in students %}
+        <tr>
+          <td class="ec-stack-title">{{ s.last_name }}, {{ s.first_name }}</td>
+          <td data-label="Klasse">{{ s.group }}</td>
+          <td data-label="Wünsche">
+            {% if s.has_voted %}
+              {% for w in s.wishes %}{% if w %}<span class="ec-wish {% if w.id == s.assigned_id %}is-hit{% endif %}">{{ forloop.counter }}. {{ w.name }}</span>{% endif %}{% endfor %}
+            {% else %}
+              <span class="ec-status">noch nicht gewählt</span>
+            {% endif %}
+          </td>
+          <td data-label="Zuordnung" style="min-width: 240px;">
+            <select name="assign-{{ s.pk }}" class="form-select form-select-sm assign {% if s.assigned_id and not s.rank and s.has_voted %}border-warning{% endif %}" data-initial="{{ s.assigned_id|default:'' }}" aria-label="AG für {{ s.first_name }} {{ s.last_name }}">
+              <option value="">– keine –</option>
+              {% for c in clubs %}
+                <option value="{{ c.id }}" {% if s.assigned_id == c.id %}selected{% endif %}>{% if c == s.wishes.0 %}① {% elif c == s.wishes.1 %}② {% elif c == s.wishes.2 %}③ {% endif %}{{ c.label }}{% if c.is_over %} – überbelegt{% elif c.is_full %} – voll{% endif %}</option>
+              {% endfor %}
+            </select>
+          </td>
+          <td class="ec-stack-actions text-end">
+            <a href="{% url 'clubs:student_edit' s.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-sm btn-secondary" title="Bearbeiten und Wahlcode" aria-label="{{ s.first_name }} {{ s.last_name }} bearbeiten"><i class="bi bi-pencil"></i></a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="ec-savebar">
+    <div>
+      <span class="small text-secondary"><span id="changed-count">0</span> Änderung(en) · ①②③ = Wunsch, Zahlen = belegt/max.</span>
+      <button type="submit" name="save_assignments" class="btn btn-primary"><i class="bi bi-floppy"></i> Zuordnungen speichern</button>
+    </div>
+  </div>
+</form>
+{% else %}
+  <div class="ec-empty"><i class="bi bi-people ec-empty-icon"></i>Keine Schüler:innen gefunden.{% if not total_count %} <a href="{% url 'clubs:import' %}">Jetzt importieren</a>{% endif %}</div>
+{% endif %}
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const form = document.getElementById('assign-form');
+    if (!form) { return; }
+    const counter = document.getElementById('changed-count');
+    let dirty = false;
+    function update() {
+      let n = 0;
+      form.querySelectorAll('select.assign').forEach(function (sel) {
+        const changed = sel.value !== sel.dataset.initial;
+        sel.closest('tr').classList.toggle('is-changed', changed);
+        if (changed) n++;
+      });
+      dirty = n > 0;
+      counter.textContent = n;
+    }
+    form.addEventListener('change', update);
+    form.addEventListener('submit', function () {
+      // only send changed assignments (keeps the request small for long lists)
+      form.querySelectorAll('select.assign').forEach(function (sel) {
+        if (sel.value === sel.dataset.initial) sel.disabled = true;
+      });
+      dirty = false;
+    });
+    window.addEventListener('beforeunload', function (e) {
+      if (dirty) { e.preventDefault(); e.returnValue = ''; }
+    });
+  })();
+</script>
+{% endblock extra_js %}

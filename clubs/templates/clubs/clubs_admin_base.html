@@ -1,0 +1,14 @@
+{% extends 'clubs/clubs_base.html' %}
+{# Interne Seiten; nur Staff und Mitglieder der Gruppe clubs_admin kommen hierher. #}
+{% block app_actions %}
+  <div class="dropdown">
+    <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Drucken"><i class="bi bi-printer"></i><span class="d-none d-sm-inline ms-1">Drucken</span></button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li><a class="dropdown-item" href="{% url 'clubs:print_codes' %}" target="_blank"><i class="bi bi-qr-code me-2"></i>Code-Zettel nach Klassen</a></li>
+      <li><a class="dropdown-item" href="{% url 'clubs:print_by_club' %}" target="_blank"><i class="bi bi-grid me-2"></i>Listen nach AG</a></li>
+      <li><a class="dropdown-item" href="{% url 'clubs:print_by_group' %}" target="_blank"><i class="bi bi-people me-2"></i>Listen nach Klassen</a></li>
+    </ul>
+  </div>
+  <a href="{% url 'clubs:index' %}" class="btn btn-sm btn-light" target="_blank" title="Wahlseite öffnen" aria-label="Wahlseite öffnen"><i class="bi bi-box-arrow-up-right"></i><span class="d-none d-md-inline ms-1">Wahlseite</span></a>
+{% endblock app_actions %}
+{% block app_nav %}{% include 'clubs/_admin_nav.html' %}{% endblock app_nav %}

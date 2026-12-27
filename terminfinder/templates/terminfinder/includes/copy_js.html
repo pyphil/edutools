@@ -1,0 +1,14 @@
+<script>
+  document.querySelectorAll('[data-copy]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var input = document.getElementById(button.dataset.copy), label = button.innerHTML;
+      function done() {
+        button.innerHTML = '<i class="bi bi-check-lg"></i> Kopiert';
+        setTimeout(function () { button.innerHTML = label; }, 2000);
+      }
+      // the clipboard API only exists on https pages
+      if (navigator.clipboard) { navigator.clipboard.writeText(input.value).then(done, function () { input.select(); }); }
+      else { input.select(); if (document.execCommand('copy')) { done(); } }
+    });
+  });
+</script>

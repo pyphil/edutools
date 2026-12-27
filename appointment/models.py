@@ -10,6 +10,8 @@ class Appointment(models.Model):
     date = models.DateField()
     time = models.TimeField()
     visible = models.BooleanField(default=True)
+    # when the reminder went out to the current e-mail address, empty if it is still to be sent
+    reminder_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     # personal data fields that are filled in when booking and cleared when emptying a slot
     PERSONAL_FIELDS = ('student_name', 'primary_school', 'parents_name', 'email', 'phone')

@@ -8,7 +8,7 @@
 
 <div class="ec-dsb-side">
   <div class="card ec-dsb-clock" id="clock">&nbsp;</div>
-  {% if files_infodsb2 %}
+  {% if files_infodsb2 or demo %}
     {% url 'dsb2_info' key as link %}
     {% with title='Info '|add:dsb2_name %}{% include 'includes/dsb_carousel.html' with id='infodsb2' files=files_infodsb2 folder='infodsb2' interval=10000 %}{% endwith %}
   {% endif %}

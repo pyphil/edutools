@@ -1,0 +1,105 @@
+{% extends 'terminfinder/base.html' %}
+{% block title %}{{ poll.title }}{% endblock title %}
+{% block extra_head %}<meta name="robots" content="noindex, nofollow">{% endblock extra_head %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
+{% block content %}
+{% if is_creator %}<a class="ec-back" href="{% url 'terminfinder:poll_detail' poll.pk %}"><i class="bi bi-arrow-left"></i> Umfrage verwalten</a>{% endif %}
+<div class="ec-head">
+  <div class="ec-head-text">
+    <h1>{{ poll.title }}</h1>
+    <p>Terminabstimmung von {{ creator }}{% if poll.is_open and poll.deadline %} · Abstimmen bis {{ poll.deadline|date:"d.m.Y" }}{% endif %}</p>
+  </div>
+  {% include 'terminfinder/includes/status.html' %}
+</div>
+
+{% if poll.final_option %}{% include 'terminfinder/includes/final.html' %}
+{% elif not poll.is_open %}<div class="alert alert-info">Die Abstimmung ist beendet. Der Termin wird noch festgelegt.</div>{% endif %}
+
+{% if poll.description %}<div class="card mb-4"><div class="card-body pb-1">{{ poll.description|urlize|linebreaks }}</div></div>{% endif %}
+
+{% if personal_url %}
+  <div class="card mb-4 ec-noprint"><div class="card-body">
+    <h2><i class="bi bi-key"></i> Persönlicher Link</h2>
+    <p>Nur über diesen Link können die Antworten später geändert werden. Bitte aufbewahren und nicht weitergeben.</p>
+    <div class="input-group">
+      <input type="text" class="form-control" id="personal-url" value="{{ personal_url }}" readonly aria-label="Persönlicher Link">
+      <button class="btn btn-secondary" type="button" data-copy="personal-url"><i class="bi bi-clipboard"></i> Kopieren</button>
+    </div>
+  </div></div>
+{% endif %}
+
+{% if form %}
+<form method="post" class="card mb-4 ec-noprint">
+  <div class="card-body">
+    {% csrf_token %}
+    <h2>{% if has_voted %}Antworten ändern{% else %}Wann passt es?{% endif %}</h2>
+    {% if limited %}<div class="alert alert-danger">Es wurden gerade sehr viele Antworten gesendet. Bitte in einer Minute noch einmal versuchen.</div>{% endif %}
+    {% if form.errors and not form.non_field_errors %}<div class="alert alert-danger">Bitte die Eingaben prüfen.</div>{% endif %}
+    {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+
+    {% if form.has_identity %}
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+          {{ form.name }}{{ form.name.errors }}
+        </div>
+        {% if form.email %}
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+            {{ form.email }}{{ form.email.errors }}
+            <div class="form-text">{{ form.email.help_text }}</div>
+          </div>
+        {% endif %}
+        <div class="ec-poll-hp" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
+      </div>
+    {% endif %}
+
+    <div class="ec-poll-votes">
+      {% for option, field in form.option_fields %}
+        {% ifchanged option.date %}<h3>{{ option.date|date:"l, d. F Y" }}</h3>{% endifchanged %}
+        <fieldset class="ec-poll-vote">
+          <legend>{{ option.time_label }}<span class="visually-hidden">, {{ option.date|date:"d.m.Y" }}</span></legend>
+          <div class="btn-group" role="group">
+            {% for radio in field %}
+              {{ radio.tag }}
+              <label class="btn is-{{ radio.data.value }}" for="{{ radio.id_for_label }}">{% if radio.data.value == 'yes' %}<i class="bi bi-check-lg"></i>{% elif radio.data.value == 'maybe' %}<b>?</b>{% else %}<i class="bi bi-x-lg"></i>{% endif %} {{ radio.choice_label }}</label>
+            {% endfor %}
+          </div>
+          {{ field.errors }}
+        </fieldset>
+      {% endfor %}
+    </div>
+    <p class="form-text">Termine ohne Auswahl zählen als „Nein“.</p>
+
+    <div class="mb-4">
+      <label class="form-label" for="{{ form.comment.id_for_label }}">{{ form.comment.label }}</label>
+      {{ form.comment }}{{ form.comment.errors }}
+    </div>
+
+    <div class="ec-actions ec-form-actions">
+      <button class="btn btn-primary btn-lg">{% if has_voted %}Änderungen speichern{% else %}Antwort absenden{% endif %}</button>
+    </div>
+    <p class="small text-secondary mt-3 mb-0">
+      {% if poll.results_public %}Name, Antworten und Kommentar sind für alle sichtbar, die an der Umfrage teilnehmen.{% else %}Name, Antworten und Kommentar sieht nur {{ creator }}.{% endif %}
+      {% if form.email %}Die E-Mail-Adresse wird den anderen nicht angezeigt.{% endif %}
+      Alle Angaben werden ab dem {{ poll.delete_date|date:"d.m.Y" }} automatisch gelöscht.
+    </p>
+  </div>
+</form>
+{% endif %}
+
+{% if results %}
+  <div class="card mb-4"><div class="card-body">
+    <h2>Bisherige Antworten{% if results.rows %} <span class="text-secondary fw-normal">({{ results.rows|length }})</span>{% endif %}</h2>
+    {% include 'terminfinder/includes/results.html' %}
+  </div></div>
+{% elif own_votes and not form %}
+  <div class="card mb-4"><div class="card-body">
+    <h2>Meine Antworten</h2>
+    <dl class="ec-facts mb-0">{% for vote in own_votes %}<dt>{{ vote.option }}</dt><dd>{{ vote.get_value_display }}</dd>{% endfor %}</dl>
+  </div></div>
+{% endif %}
+{% endblock content %}
+
+{% block extra_js %}{% include 'terminfinder/includes/copy_js.html' %}{% endblock extra_js %}

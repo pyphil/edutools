@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from edutools_home.models import DEFAULT_REGISTRATION_MAIL_TEXT, EdutoolsSetting
 
-from .checks import check_sender_address
+from .checks import check_graph_settings, check_sender_address
 from .models import RegistrationID, UserProfile
 
 PASSWORD = 'S3hrGeheim!x'
@@ -231,6 +231,20 @@ class SenderAddressCheckTests(AccountsTestCase):
     @override_settings(DEFAULT_FROM_EMAIL=' ')
     def test_warning_if_sender_is_missing(self):
         self.assertEqual([w.id for w in check_sender_address(None)], ['accounts.W001'])
+
+
+class GraphSettingsCheckTests(AccountsTestCase):
+    @override_settings(EMAIL_TRANSPORT='smtp', MS_GRAPH_CLIENT_ID='')
+    def test_no_warning_for_smtp(self):
+        self.assertEqual(check_graph_settings(None), [])
+
+    @override_settings(EMAIL_TRANSPORT='graph', MS_GRAPH_TENANT_ID='t', MS_GRAPH_CLIENT_ID='c',
+                       MS_GRAPH_CLIENT_SECRET='')
+    def test_warning_names_missing_settings(self):
+        warnings = check_graph_settings(None)
+        self.assertEqual([w.id for w in warnings], ['accounts.W002'])
+        self.assertIn('MS_GRAPH_CLIENT_SECRET', warnings[0].msg)
+        self.assertNotIn('MS_GRAPH_CLIENT_ID', warnings[0].msg)
 
 
 class PasswordResetTests(AccountsTestCase):

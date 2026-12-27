@@ -1,7 +1,8 @@
 {% extends 'edutools_shell.html' %}
+{% load static %}
 {% block title %}Medienkompetenzrahmen{% endblock title %}
 {% block app_url %}{% url 'mkr_home' %}{% endblock app_url %}
-{% block app_icon %}bi-diagram-3-fill{% endblock app_icon %}
+{% block app_mark %}<img src="{% static 'images/MKR2.png' %}" alt="">{% endblock app_mark %}
 {% block app_name %}<span class="d-sm-none">MKR</span><span class="d-none d-sm-inline">Medienkompetenzrahmen</span>{% endblock app_name %}
 
 {% block app_nav %}

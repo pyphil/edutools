@@ -1,0 +1,120 @@
+{% extends 'terminfinder/base.html' %}
+{% load static %}
+{% block title %}{% if poll %}Umfrage bearbeiten{% else %}Neue Umfrage{% endif %}{% endblock title %}
+{% block main_class %}ec-main ec-main-md container{% endblock main_class %}
+
+{% block content %}
+{% if poll %}<a class="ec-back" href="{% url 'terminfinder:poll_detail' poll.pk %}"><i class="bi bi-arrow-left"></i> Zurück zur Umfrage</a>{% endif %}
+<div class="ec-head"><div class="ec-head-text"><h1>{% if poll %}Umfrage bearbeiten{% else %}Neue Umfrage{% endif %}</h1></div></div>
+
+<form method="post" id="poll-form">
+  {% csrf_token %}
+  {{ form.options_json }}
+  {% if form.errors %}<div class="alert alert-danger">Bitte prüfe deine Eingaben.</div>{% endif %}
+  {{ form.non_field_errors }}
+
+  <div class="card mb-4"><div class="card-body">
+    <h2>Worum geht es?</h2>
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.title.id_for_label }}">Titel</label>
+      {{ form.title }}{{ form.title.errors }}
+    </div>
+    <div>
+      <label class="form-label" for="{{ form.description.id_for_label }}">Beschreibung <span class="fw-normal text-secondary">(freiwillig)</span></label>
+      {{ form.description }}{{ form.description.errors }}
+    </div>
+  </div></div>
+
+  <div class="card mb-4"><div class="card-body">
+    <h2>Terminvorschläge</h2>
+    <div id="option-list" class="ec-poll-options" aria-live="polite"></div>
+    <p id="option-empty" class="text-secondary">Noch keine Vorschläge. Wähle ein Datum und füge Termine hinzu.</p>
+    {{ form.options_json.errors }}
+
+    <div class="ec-poll-add" id="option-add">
+      <div class="row g-3">
+        <div class="col-sm-5">
+          <label class="form-label" for="add-date">Datum</label>
+          <input type="date" class="form-control" id="add-date" min="{{ today|date:'Y-m-d' }}">
+          <div class="form-text" id="add-weekday"></div>
+        </div>
+        <div class="col-sm-7">
+          <span class="form-label d-block" id="add-kind-label">Art</span>
+          <div class="btn-group w-100" role="group" aria-labelledby="add-kind-label">
+            <input type="radio" class="btn-check" name="add-kind" id="kind-lesson" value="lesson" checked>
+            <label class="btn btn-outline-primary" for="kind-lesson">Stunde</label>
+            <input type="radio" class="btn-check" name="add-kind" id="kind-time" value="time">
+            <label class="btn btn-outline-primary" for="kind-time">Uhrzeit</label>
+            <input type="radio" class="btn-check" name="add-kind" id="kind-day" value="day">
+            <label class="btn btn-outline-primary" for="kind-day">Ganzer Tag</label>
+          </div>
+        </div>
+        <div class="col-12" data-kind="lesson">
+          <span class="form-label d-block" id="add-lesson-label">Unterrichtsstunden <span class="fw-normal text-secondary">(mehrere möglich)</span></span>
+          <div class="ec-poll-lessons" role="group" aria-labelledby="add-lesson-label">
+            {% for lesson in lessons %}
+              <input type="checkbox" class="btn-check" id="lesson-{{ lesson }}" value="{{ lesson }}">
+              <label class="btn btn-outline-primary" for="lesson-{{ lesson }}">{{ lesson }}.</label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="col-6" data-kind="time" hidden>
+          <label class="form-label" for="add-start">Beginn</label>
+          <input type="time" class="form-control" id="add-start">
+        </div>
+        <div class="col-6" data-kind="time" hidden>
+          <label class="form-label" for="add-end">Ende <span class="fw-normal text-secondary">(freiwillig)</span></label>
+          <input type="time" class="form-control" id="add-end">
+        </div>
+        <div class="col-12">
+          <div class="errorlist" id="add-error" role="alert"></div>
+          <button type="button" class="btn btn-secondary" id="add-button"><i class="bi bi-plus-lg"></i> Vorschlag hinzufügen</button>
+        </div>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="card mb-4"><div class="card-body">
+    <h2>Einstellungen</h2>
+    <fieldset class="mb-4">
+      <legend class="form-label fs-6">Wer kann teilnehmen?</legend>
+      <div class="ec-options">
+        {% for radio in form.access %}
+          <label class="ec-option">
+            {{ radio.tag }}
+            <span class="ec-option-box">
+              <i class="bi {% if radio.data.value == 'login' %}bi-person-lock{% else %}bi-link-45deg{% endif %}"></i>
+              <strong>{{ radio.choice_label }}</strong>
+              <small>{% if radio.data.value == 'login' %}Für Umfragen im Kollegium{% else %}Auch für Eltern und Externe, ohne Anmeldung{% endif %}</small>
+            </span>
+          </label>
+        {% endfor %}
+      </div>
+      {{ form.access.errors }}
+    </fieldset>
+    <div class="form-check form-switch mb-3">
+      {{ form.results_public }}
+      <label class="form-check-label" for="{{ form.results_public.id_for_label }}">Teilnehmende sehen alle Antworten</label>
+      <div class="form-text">Ausgeschaltet siehst nur du, wer wie abgestimmt hat. Bei Umfragen mit Eltern empfohlen.</div>
+      {{ form.results_public.errors }}
+    </div>
+    <div class="form-check form-switch mb-3">
+      {{ form.allow_maybe }}
+      <label class="form-check-label" for="{{ form.allow_maybe.id_for_label }}">Antwort „Vielleicht“ anbieten</label>
+      {{ form.allow_maybe.errors }}
+    </div>
+    <div style="max-width: 260px;">
+      <label class="form-label" for="{{ form.deadline.id_for_label }}">Abstimmen bis <span class="fw-normal text-secondary">(freiwillig)</span></label>
+      {{ form.deadline }}{{ form.deadline.errors }}
+    </div>
+  </div></div>
+
+  <div class="ec-actions ec-form-actions">
+    <button class="btn btn-primary btn-lg">{% if poll %}Änderungen speichern{% else %}Umfrage anlegen{% endif %}</button>
+    <a class="btn btn-secondary btn-lg" href="{% if poll %}{% url 'terminfinder:poll_detail' poll.pk %}{% else %}{% url 'terminfinder:poll_list' %}{% endif %}">Abbrechen</a>
+  </div>
+  <p class="small text-secondary mt-3">Die Umfrage wird {{ retention_days }} Tage nach dem letzten vorgeschlagenen Termin automatisch mit allen Antworten gelöscht.</p>
+</form>
+{% endblock content %}
+
+{% block extra_js %}<script src="{% static 'terminfinder/poll_form.js' %}"></script>{% endblock extra_js %}

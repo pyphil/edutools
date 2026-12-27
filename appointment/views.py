@@ -1,4 +1,5 @@
 import logging
+import time
 from datetime import date as date_cls, datetime, timedelta
 
 from django.conf import settings as django_settings
@@ -6,6 +7,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.mail import EmailMessage, get_connection
 from django.db import transaction
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -21,6 +23,12 @@ logger = logging.getLogger(__name__)
 
 BOOKING_MAIL_SUBJECT = "Buchung Anmeldetermin"
 REMINDER_MAIL_SUBJECT = "Erinnerung Anmeldetermin"
+
+# Reminders are sent in batches. A batch ends after this many mails or seconds, whichever comes first.
+REMINDER_BATCH_SIZE = 10
+REMINDER_BATCH_SECONDS = 20
+# Pause in seconds if the mail service is throttling without saying for how long
+REMINDER_DEFAULT_WAIT = 30
 
 # Limits for public booking requests (POST). Can be overridden in settings.py.
 BOOKING_RATELIMIT_IP = getattr(django_settings, "APPOINTMENT_RATELIMIT_IP", "10/m")
@@ -174,7 +182,7 @@ def book_appointment(request, id):
             with transaction.atomic():
                 updated = Appointment.objects.filter(
                     pk=appointment.pk, student_name="", visible=True
-                ).update(**f.personal_data())
+                ).update(**f.personal_data(), reminder_sent_at=None)
             if updated != 1:
                 return render_public("booked")
             instance = Appointment.objects.get(pk=appointment.pk)
@@ -252,6 +260,7 @@ def delete_appointment(request, id):
         if request.POST.get("empty") or request.POST.get("empty_hide"):
             for field in Appointment.PERSONAL_FIELDS:
                 setattr(appointment, field, "")
+            appointment.reminder_sent_at = None
             appointment.visible = not request.POST.get("empty_hide")
             appointment.save()
         if request.POST.get("delete"):
@@ -329,54 +338,139 @@ def appointment_admin(request):
 @appointment_admin_required
 def appointment_email(request):
     mail_settings = _mail_settings()
+    # reminders.js sends one batch after the other and reads the results as JSON
+    wants_json = request.headers.get("Accept") == "application/json"
 
     if request.method == "POST":
         f = MailText(request.POST, instance=mail_settings)
         if f.is_valid():
             mail_settings = f.save()
-            messages.success(request, "Einstellungen gespeichert")
-
             if request.POST.get("send_reminder"):
-                sent, failed = send_reminder_mails(mail_settings.mail_text_reminder)
-                if sent is None:
-                    messages.error(request, "Es wurden keine Erinnerungsmails versendet: "
-                                            "Erinnerungstext oder Absenderadresse fehlt.")
-                elif failed:
-                    messages.warning(request, f"{sent} Erinnerungsmails versendet, {failed} fehlgeschlagen.")
-                else:
-                    messages.success(request, f"{sent} Erinnerungsmails wurden versendet")
+                result = send_reminder_batch(mail_settings.mail_text_reminder, _parse_id(request.POST.get("after")))
+                if wants_json:
+                    return JsonResponse(result)
+                _add_reminder_messages(request, result)
+            else:
+                messages.success(request, "Einstellungen gespeichert")
             return redirect("appointment_email")
+        if wants_json:
+            return JsonResponse({"error": "Die E-Mail-Texte konnten nicht gespeichert werden."}, status=400)
     else:
         f = MailText(instance=mail_settings)
 
-    return render(request, "appointment_email.html", {"form": f})
+    return render(request, "appointment_email.html", {"form": f, "reminders": _reminder_counts()})
 
 
-def send_reminder_mails(template):
+@login_required
+@appointment_admin_required
+@require_POST
+def reset_reminders(request):
+    """Mark all upcoming bookings as not reminded, so that everyone can get another reminder."""
+    count = _reminder_appointments().filter(reminder_sent_at__isnull=False).update(reminder_sent_at=None)
+    messages.success(request, f"{count} Termine sind wieder offen für eine Erinnerung.")
+    return redirect("appointment_email")
+
+
+def _parse_id(value):
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _reminder_appointments():
+    """Every booked appointment from today on."""
+    return Appointment.objects.filter(date__gte=_now().date()).exclude(student_name="").exclude(email="")
+
+
+def _reminder_counts():
+    appointments = _reminder_appointments()
+    total = appointments.count()
+    pending = appointments.filter(reminder_sent_at__isnull=True).count()
+    return {"total": total, "done": total - pending, "pending": pending}
+
+
+def _throttle_wait(error):
+    """Seconds to wait if the mail service asked us to slow down (Microsoft Graph), otherwise None."""
+    if getattr(error, "status", None) not in (429, 503):
+        return None
+    return getattr(error, "retry_after", None) or REMINDER_DEFAULT_WAIT
+
+
+def send_reminder_batch(template, after=0):
     """
-    Send the reminder to every booked appointment from today on.
-    Returns (sent, failed), or (None, None) if the mail cannot be sent at all.
+    Send the reminder to the next few appointments that have not received it yet.
+
+    A batch stays well below the timeout of the web server, even with several hundred
+    bookings. `after` is the id of the last appointment handled in this run: it keeps a run
+    from trying failed mails over and over. They stay pending for the next run.
     """
+    result = {"sent": 0, "failed": [], "after": after, "remaining": 0, "wait": None, "error": None}
+
+    def finish(error=None):
+        result["error"] = error
+        result["remaining"] = pending.filter(pk__gt=result["after"]).count()
+        return {**result, **_reminder_counts()}
+
+    pending = _reminder_appointments().filter(reminder_sent_at__isnull=True).order_by("pk")
     sender = get_sender_address()
     if not template or not sender:
-        return None, None
-    recipients = (
-        Appointment.objects.filter(date__gte=_now().date())
-        .exclude(student_name="").exclude(email="")
-        .order_by("date", "time")
-    )
-    sent = failed = 0
-    # one SMTP connection for all mails instead of one per mail
-    with get_connection() as connection:
-        for item in recipients:
-            try:
-                EmailMessage(REMINDER_MAIL_SUBJECT, _fill_template(template, item), sender,
-                             [item.email], connection=connection).send()
-                sent += 1
-            except Exception:
-                failed += 1
-                logger.exception("Reminder for appointment %s could not be sent.", item.pk)
-    return sent, failed
+        return finish("Erinnerungstext oder Absenderadresse fehlt.")
+
+    batch = list(pending.filter(pk__gt=after)[:REMINDER_BATCH_SIZE])
+    if not batch:
+        return finish()
+    # one SMTP connection for the whole batch instead of one per mail
+    connection = get_connection()
+    try:
+        connection.open()
+    except Exception:
+        logger.exception("Reminders could not be sent: no connection to the mail server.")
+        return finish("Der Mailserver ist nicht erreichbar.")
+
+    deadline = time.monotonic() + REMINDER_BATCH_SECONDS
+    try:
+        for item in batch:
+            if time.monotonic() > deadline:
+                break
+            # Reserve the appointment before sending, so that a second click or
+            # another tab cannot send the same reminder again.
+            reserved_at = timezone.now()
+            reserved = pending.filter(pk=item.pk, email=item.email).update(reminder_sent_at=reserved_at)
+            if reserved:
+                try:
+                    EmailMessage(REMINDER_MAIL_SUBJECT, _fill_template(template, item), sender,
+                                 [item.email], connection=connection).send()
+                    result["sent"] += 1
+                except Exception as error:
+                    Appointment.objects.filter(pk=item.pk, reminder_sent_at=reserved_at).update(reminder_sent_at=None)
+                    result["wait"] = _throttle_wait(error)
+                    if result["wait"]:
+                        logger.warning("Sending reminders paused for %s seconds: %s", result["wait"], error)
+                        break
+                    logger.exception("Reminder for appointment %s could not be sent.", item.pk)
+                    result["failed"].append(
+                        f"{item.student_name} ({item.date:%d.%m.%Y}, {item.time:%H:%M} Uhr)")
+            result["after"] = item.pk
+    finally:
+        try:
+            connection.close()
+        except Exception:
+            logger.warning("Closing the mail connection failed.", exc_info=True)
+    return finish()
+
+
+def _add_reminder_messages(request, result):
+    """Result of a single batch for browsers without JavaScript."""
+    if result["error"]:
+        messages.error(request, f"Es wurden keine Erinnerungsmails versendet: {result['error']}")
+        return
+    if result["failed"]:
+        messages.warning(request, "Nicht versendet: " + ", ".join(result["failed"]))
+    text = f"{result['sent']} Erinnerungsmails wurden versendet."
+    if result["pending"]:
+        text += f" {result['pending']} sind noch offen, bitte erneut senden."
+    messages.success(request, text)
 
 
 @login_required

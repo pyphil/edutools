@@ -8,11 +8,11 @@
 
 <div class="ec-dsb-side">
   <div class="card ec-dsb-clock" id="clock">&nbsp;</div>
-  {% if files_kplan %}
+  {% if files_kplan or demo %}
     {% url 'dsb_kplan' key as link %}
     {% include 'includes/dsb_carousel.html' with id='kplan' title='Klausurplan' files=files_kplan folder='kplan' interval=8000 %}
   {% endif %}
-  {% if files_infodsb1 %}
+  {% if files_infodsb1 or demo %}
     {% url 'dsb1_info' key as link %}
     {% with title='Info '|add:dsb1_name %}{% include 'includes/dsb_carousel.html' with id='infodsb1' files=files_infodsb1 folder='infodsb1' interval=8000 ratio=True %}{% endwith %}
   {% endif %}

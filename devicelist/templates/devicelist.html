@@ -28,7 +28,9 @@
                 <td data-label="Status" class="fw-semibold {{ devicelist_entry.status.color }}">{{ devicelist_entry.status }}</td>
                 <td class="ec-stack-actions text-end">
                   <span class="ec-row-actions">
-                    <a href="{% url 'deviceEntry' devicelist_entry.id room date std entry_id %}" class="btn btn-secondary btn-sm"><i class="bi bi-pencil"></i> Ändern</a>
+                    {% if devicelist_entry.editable %}
+                      <a href="{% url 'deviceEntry' devicelist_entry.id room date std entry_id %}" class="btn btn-secondary btn-sm"><i class="bi bi-pencil"></i> Ändern</a>
+                    {% endif %}
                     {% if devicelist_entry.device.dbname %}
                       <a href="{% url 'deviceusers' room date devicelist_entry.device.dbname %}" class="btn btn-secondary btn-sm"><i class="bi bi-people"></i> letzte Benutzer</a>
                     {% endif %}

@@ -66,6 +66,7 @@
             <div><b>Erz.:</b> {{ appointment.parents_name }}</div>
             <div><b>E-Mail:</b> {{ appointment.email }}</div>
             <div><b>Telefon:</b> {{ appointment.phone }}</div>
+            {% if appointment.reminder_sent_at %}<div class="ec-noprint"><b>Erinnerung verschickt:</b> {{ appointment.reminder_sent_at|date:'d.m.Y, H:i' }} Uhr</div>{% endif %}
           {% else %}
             <div class="text-secondary ec-noprint">{% if appointment.visible %}frei{% else %}versteckt{% endif %}</div>
           {% endif %}

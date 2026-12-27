@@ -24,7 +24,11 @@
       },
       body: payload ? JSON.stringify(payload) : null
     }).then(function (response) {
-      if (!response.ok) { throw new Error('HTTP ' + response.status); }
+      if (!response.ok) {
+        var error = new Error('HTTP ' + response.status);
+        error.status = response.status;
+        throw error;
+      }
       return response.json();
     });
   }
@@ -184,8 +188,10 @@
         like.querySelector('span').textContent = data.count;
         like.classList.add('pop');
         setTimeout(function () { like.classList.remove('pop'); }, 160);
-      }).catch(function () {
-        toast('Das hat nicht geklappt. Bitte versuche es erneut.', 'danger');
+      }).catch(function (error) {
+        toast(error.status === 429
+          ? 'Gerade werden sehr viele Likes vergeben. Bitte warte eine Minute.'
+          : 'Das hat nicht geklappt. Bitte versuche es erneut.', 'danger');
       }).then(function () { like.disabled = false; });
       return;
     }

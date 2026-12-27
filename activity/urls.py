@@ -12,4 +12,5 @@ urlpatterns = [
         views.manage_blocks_and_activities,
         name="manage_blocks_and_activities",
     ),
+    path("manage/bookings/", views.manage_bookings, name="manage_bookings"),
 ]

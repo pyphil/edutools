@@ -1,7 +1,8 @@
 {% extends 'edutools_shell.html' %}
+{% load static %}
 {% block title %}Buchungstool{% endblock title %}
 {% block app_url %}{% url 'buchungstoolRooms' %}{% endblock app_url %}
-{% block app_icon %}bi-calendar-week{% endblock app_icon %}
+{% block app_mark %}<img src="{% static 'images/schedule_cloud.png' %}" alt="">{% endblock app_mark %}
 {% block app_name %}Buchungstool{% endblock app_name %}
 
 {% block app_nav %}

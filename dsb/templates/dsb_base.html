@@ -1,7 +1,8 @@
 {% extends 'edutools_shell.html' %}
+{% load static %}
 {# Die Seiten laufen auch auf Bildschirmen in der Schule: Kopfzeile nur für angemeldete Benutzer, keine Fußzeile. #}
 {% block title %}Digitales Schwarzes Brett{% endblock title %}
-{% block app_icon %}bi-easel2-fill{% endblock app_icon %}
+{% block app_mark %}<img src="{% static 'images/DSB.png' %}" alt="">{% endblock app_mark %}
 {% block app_name %}Schwarzes Brett{% endblock app_name %}
 {% block app_url %}{% if key %}{% url 'dsb1' key %}{% else %}{% url 'dsb' %}{% endif %}{% endblock app_url %}
 {% block app_actions %}
@@ -10,6 +11,7 @@
   {% endif %}
 {% endblock app_actions %}
 {% block topbar %}{% if user.is_authenticated %}{{ block.super }}{% endif %}{% endblock topbar %}
+{% block body_class %}ec-app ec-dsb-page{% endblock body_class %}
 {% block main_class %}ec-dsb{% endblock main_class %}
 {% block footer %}{% endblock footer %}
 

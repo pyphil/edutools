@@ -1,0 +1,183 @@
+{% extends 'clubs/clubs_admin_base.html' %}
+{% block title %}Übersicht · AG-Wahl{% endblock title %}
+
+{% block content %}
+<div class="ec-head">
+  <div class="ec-head-text">
+    <h1>{{ setting.title }}</h1>
+    <p>{% if setting.voting_open %}<span class="ec-status is-ok"><i class="bi bi-unlock"></i> Wahl geöffnet</span>{% else %}<span class="ec-status"><i class="bi bi-lock"></i> Wahl geschlossen</span>{% endif %}</p>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card h-100"><div class="ec-stat">
+      <small>Schüler:innen</small>
+      <b>{{ total }}</b>
+    </div></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card h-100"><a class="ec-stat" href="{% url 'clubs:manage_students' %}?status=not_voted">
+      <small>gewählt / noch offen</small>
+      <b>{{ voted }}</b> <span class="{% if not_voted %}text-danger{% else %}text-secondary{% endif %}">/ {{ not_voted }}</span>
+    </a></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card h-100"><a class="ec-stat" href="{% url 'clubs:manage_students' %}?status=unassigned">
+      <small>zugeordnet / gewählt ohne AG</small>
+      <b>{{ assigned }}</b> <span class="{% if waiting %}text-warning{% else %}text-secondary{% endif %}">/ {{ waiting }}</span>
+    </a></div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card h-100"><div class="ec-stat">
+      <small>Plätze gesamt</small>
+      <b>{% if unlimited %}{{ capacity }}+{% else %}{{ capacity }}{% endif %}</b>
+      {% if not unlimited and capacity < total %}<div class="small text-danger">weniger Plätze als Schüler:innen</div>{% endif %}
+    </div></div>
+  </div>
+</div>
+
+{% if over_clubs %}
+  <div class="alert alert-danger">
+    <i class="bi bi-exclamation-triangle-fill"></i> <b>Überbelegt:</b>
+    {% for c in over_clubs %}<a class="alert-link" href="{% url 'clubs:manage_students' %}?ag={{ c.id }}">{{ c.name }}</a> ({{ c.n_assigned }}/{{ c.max_size }}){% if not forloop.last %}, {% endif %}{% endfor %}
+  </div>
+{% endif %}
+
+{% if unplaced %}
+  <div class="alert alert-warning">
+    <b>Nicht zugeordnet, weil alle drei Wunsch-AGs voll sind:</b>
+    <ul class="mb-0">
+      {% for s in unplaced %}
+        <li><a class="alert-link" href="{% url 'clubs:student_edit' s.pk %}?next={{ request.get_full_path|urlencode }}">{{ s.last_name }}, {{ s.first_name }}</a> ({{ s.group }}) – Wünsche: {% for w in s.wishes %}{% if w %}{{ w.name }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+<div class="ec-head mt-4 mb-2">
+  <div class="ec-head-text"><h2 class="h5 fw-bold mb-0">Belegung der AGs</h2></div>
+  <form method="post" class="ec-actions" onsubmit="return confirm('Schüler:innen jetzt automatisch nach ihren Wünschen zuordnen?');">
+    {% csrf_token %}
+    <div class="form-check mb-0">
+      <input class="form-check-input" type="checkbox" name="reset" value="1" id="reset">
+      <label class="form-check-label small" for="reset">bestehende Zuordnungen verwerfen</label>
+    </div>
+    <button type="submit" name="auto_assign" class="btn btn-primary"><i class="bi bi-magic"></i> Automatisch zuordnen</button>
+  </form>
+</div>
+<p class="small text-secondary">
+  Die automatische Zuordnung verteilt zuerst alle nach dem 1. Wunsch, dann die Übrigen nach dem 2. und 3. Wunsch –
+  innerhalb jeder Runde in zufälliger Reihenfolge und nur bis zur maximalen Gruppengröße.
+  Bereits zugeordnete Schüler:innen bleiben unverändert, solange das Häkchen nicht gesetzt ist.
+  Zuordnungen von Schüler:innen ohne abgegebene Wahl bleiben immer erhalten.
+</p>
+
+{% if clubs %}
+<div class="card ec-table-card mb-4">
+  <table class="table ec-stack">
+    <thead>
+      <tr>
+        <th>AG</th>
+        <th class="text-end" title="Anzahl Erstwünsche">1. Wunsch</th>
+        <th class="text-end" title="Anzahl Zweitwünsche">2. Wunsch</th>
+        <th class="text-end" title="Anzahl Drittwünsche">3. Wunsch</th>
+        <th class="text-end">zugeordnet</th>
+        <th class="text-end">max.</th>
+        <th>Auslastung</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in clubs %}
+      <tr data-href="{% url 'clubs:manage_students' %}?ag={{ c.id }}">
+        <td class="ec-stack-title">
+          <a href="{% url 'clubs:manage_students' %}?ag={{ c.id }}" class="text-reset">{{ c.name }}</a>
+          {% if c.leader %}<div class="small text-secondary fw-normal">{{ c.leader }}</div>{% endif %}
+        </td>
+        <td data-label="1. Wunsch" class="text-lg-end">{{ c.n_wish1 }}{% if c.demand_over %} <i class="bi bi-fire text-warning" title="Mehr Erstwünsche als Plätze"></i>{% endif %}</td>
+        <td data-label="2. Wunsch" class="text-lg-end">{{ c.n_wish2 }}</td>
+        <td data-label="3. Wunsch" class="text-lg-end">{{ c.n_wish3 }}</td>
+        <td data-label="zugeordnet" class="text-lg-end fw-bold">{{ c.n_assigned }}</td>
+        <td data-label="max." class="text-lg-end">{{ c.max_size|default:"–" }}</td>
+        <td data-label="Auslastung" class="ec-meter">
+          {% if c.max_size %}
+            <div class="progress" role="progressbar" aria-label="Auslastung {{ c.name }}" aria-valuenow="{{ c.percent }}" aria-valuemin="0" aria-valuemax="100" title="{{ c.n_assigned }} von {{ c.max_size }}">
+              <div class="progress-bar {% if c.is_over %}bg-danger{% elif c.is_full %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ c.percent }}%"></div>
+            </div>
+          {% else %}
+            <span class="small text-secondary">unbegrenzt</span>
+          {% endif %}
+        </td>
+        <td data-label="Status" class="text-nowrap">
+          {% if c.is_over %}<span class="ec-status is-bad">{{ c.over_by }} zu viel</span>{% elif c.is_full %}<span class="ec-status is-warn">voll</span>{% elif c.free is not None %}<span class="ec-status is-ok">{{ c.free }} frei</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <div class="ec-empty mb-4"><i class="bi bi-grid ec-empty-icon"></i>Noch keine AGs angelegt. <a href="{% url 'clubs:manage_clubs' %}">AGs anlegen</a></div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <h2 class="ec-section-title mt-0">Wahlbeteiligung nach Klassen</h2>
+    {% if groups %}
+    <div class="card ec-table-card">
+      <table class="table ec-stack">
+        <thead><tr><th>Klasse</th><th class="text-end">SuS</th><th class="text-end">gewählt</th><th class="text-end">zugeordnet</th><th>Beteiligung</th><th class="text-end">Drucken</th></tr></thead>
+        <tbody>
+        {% for g in groups %}
+          <tr>
+            <td class="ec-stack-title"><a class="text-reset" href="{% url 'clubs:manage_students' %}?klasse={{ g.group|default:"none"|urlencode }}">{{ g.group|default:"(ohne Klasse)" }}</a></td>
+            <td data-label="SuS" class="text-lg-end">{{ g.total }}</td>
+            <td data-label="gewählt" class="text-lg-end">{{ g.voted }}</td>
+            <td data-label="zugeordnet" class="text-lg-end">{{ g.assigned }}</td>
+            <td data-label="Beteiligung" class="ec-meter"><div class="progress" role="progressbar" aria-label="Beteiligung {{ g.group }}" aria-valuenow="{{ g.percent }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar {% if g.percent == 100 %}bg-success{% else %}bg-primary{% endif %}" style="width: {{ g.percent }}%"></div></div></td>
+            <td class="ec-stack-actions text-end">
+              <span class="ec-row-actions">
+                <a class="btn btn-sm btn-secondary" href="{% url 'clubs:print_codes' %}?klasse={{ g.group|default:"none"|urlencode }}" target="_blank" title="Code-Zettel drucken" aria-label="Code-Zettel {{ g.group }} drucken"><i class="bi bi-qr-code"></i></a>
+                <a class="btn btn-sm btn-secondary" href="{% url 'clubs:print_by_group' %}?klasse={{ g.group|default:"none"|urlencode }}" target="_blank" title="Klassenliste drucken" aria-label="Klassenliste {{ g.group }} drucken"><i class="bi bi-printer"></i></a>
+              </span>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="ec-empty"><i class="bi bi-people ec-empty-icon"></i>Noch keine Schüler:innen importiert. <a href="{% url 'clubs:import' %}">Zum Import</a></div>
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    <h2 class="ec-section-title mt-0">Einstellungen</h2>
+    <form method="post" class="card">
+      <div class="card-body">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ settings_form.title.id_for_label }}">{{ settings_form.title.label }}</label>
+          {{ settings_form.title }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ settings_form.intro_text.id_for_label }}">{{ settings_form.intro_text.label }}</label>
+          {{ settings_form.intro_text }}
+          <div class="form-text">{{ settings_form.intro_text.help_text }}</div>
+        </div>
+        <div class="form-check form-switch mb-2">
+          {{ settings_form.voting_open }}
+          <label class="form-check-label" for="{{ settings_form.voting_open.id_for_label }}">{{ settings_form.voting_open.label }}</label>
+          <div class="form-text">{{ settings_form.voting_open.help_text }}</div>
+        </div>
+        <div class="form-check form-switch mb-4">
+          {{ settings_form.show_assignment }}
+          <label class="form-check-label" for="{{ settings_form.show_assignment.id_for_label }}">{{ settings_form.show_assignment.label }}</label>
+          <div class="form-text">{{ settings_form.show_assignment.help_text }}</div>
+        </div>
+        <button type="submit" name="save_settings" class="btn btn-primary"><i class="bi bi-floppy"></i> Speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock content %}
